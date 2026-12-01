@@ -114,74 +114,163 @@ Present the composite loss function, including the data loss, initial condition 
 Explain how the different loss components are combined and minimized during training to obtain physically consistent predictions.
 
 \section{Data Preprocessing}
+\label{sec:data_preprocessing}
 
-This section discusses the procedures applied to the collected datasets before they are used in model development and training.
+This section describes the procedures applied to the datasets identified in Section~\ref{sec:data_sources} (rainfall, elevation, flood and water-level, and drainage-related data) to make them suitable for numerical computation and neural network training. The variables themselves are defined in Section~\ref{sec:model_parameters}.
 
-The preprocessing procedures may include:
+\subsection{Data Cleaning}
 
-\begin{itemize}
-    \item Data cleaning and removal of invalid observations.
-    \item Normalization or scaling of numerical variables.
-    \item Identification and handling of missing data.
-    \item Spatial and temporal alignment of datasets.
-    \item Preparation of training, validation, and testing datasets.
-\end{itemize}
+Each dataset will be inspected for invalid observations, such as negative rainfall values, physically impossible water depths, duplicated records, and instrument or recording errors. Invalid records will be removed or corrected where a reliable correction is available. Extreme values will be examined before removal, since genuine extreme rainfall or flood events are important to the study and should not be discarded as noise. Observed data and simulated data will be kept separate and labeled, consistent with Section~\ref{sec:data_sources}, so that they are not mixed during model evaluation.
 
-These procedures will ensure that the collected data are suitable for numerical computation and neural network training.
+\subsection{Handling of Missing Data}
+
+Missing values will be identified and quantified for each dataset and variable. Short gaps in time series, such as rainfall records, may be filled by interpolation, while long gaps will be excluded rather than estimated. The treatment applied to each dataset will be documented so that its effect on the results can be assessed.
+
+\subsection{Spatial and Temporal Alignment}
+
+The datasets will be aligned to a common spatial and temporal frame. All spatial data will be converted to a single coordinate reference system [specify], and the elevation data will be resampled to the resolution of the computational domain to obtain $z(x,y)$. Rainfall records are measured at stations, so they will be converted to the rainfall field $R(x,y,t)$ by spatial interpolation [e.g., inverse distance weighting] or, if the study area is small relative to the station spacing, by applying the nearest station's record uniformly over the domain [select one]. Rainfall, water-level, and flood records will be aligned to a common time step by aggregation or interpolation, and flood observations will be matched to the nearest grid location. Where drainage is included in the model, the available drainage information will be converted into the removal rate $D(x,y,t)$. Units will be made consistent across datasets; in particular, $R$ and $D$ will be expressed in compatible units, such as meters per second, and water depth in meters.
+
+\subsection{Scaling of Variables}
+
+The network inputs defined in Section~\ref{subsec:input_output_variables}, namely the coordinates $x,y$, time $t$, rainfall $R$, and terrain elevation $z$, and the outputs $\hat{h},\hat{u},\hat{v}$ differ widely in magnitude. Such differences can hinder neural network training and cause the terms of the governing equations to have very different scales. The variables will therefore be scaled to comparable ranges, for example by min-max scaling to $[0,1]$ or by standardization [select one]. Because the physics-based residuals involve derivatives of the network outputs, the scaling will be applied consistently to the governing equations, either by writing them in nondimensional form or by applying the chain rule, so that the scaled problem remains equivalent to the original Shallow Water Equations. A dimensional transformation of this kind has been used to reduce differences in the magnitudes of physical variables and equation terms in PINN solutions of the two-dimensional Shallow Water Equations \cite{tian2025}.
+
+\subsection{Partitioning of Reference Data}
+
+The reference data will be divided into training, validation, and testing sets. Since the data loss in Section~\ref{subsec:loss_function} is computed on flood depth, the partition applies to the observed flood depths and, where used, depths from simulated reference data. The training set will be used to compute the data loss, the validation set will be used to tune hyperparameters and monitor generalization, and the testing set will be held out and used only for the final evaluation in Section~\ref{sec:model_evaluation}. Because the data are correlated in space and time, the split will be made by time period or flood event rather than by random selection of points, to avoid leakage between the sets. A split of approximately [70\%/15\%/15\%] will be used. If the available observations are too limited for a three-way split, entire flood events will be held out for validation and testing instead.
+
+Collocation points, initial-condition points, and boundary-condition points are generated within the computational domain rather than taken from the reference data, and are therefore not part of this partition. Their selection is described in Section~\ref{sec:model_training}.
+
+\subsection{Preparation of Data for the Baseline LSTM}
+
+The baseline LSTM model described in Section~\ref{sec:model_training} will use the same cleaned data and the same training, validation, and testing partition as the PINN. The rainfall records will be arranged into input sequences of [specified length], with the corresponding flood depths as targets, and scaled in the same manner as described above.
+
 
 \section{Model Training Procedure}
+\label{sec:model_training}
 
-This section explains the process of training the SWE-based PINN.
+This section describes how the SWE-based PINN is trained. The network structure is defined in Section~\ref{subsec:neural_network_structure} and the composite loss function $\mathcal{L}_{\mathrm{total}}$ in Section~\ref{subsec:loss_function}; the present section covers how that loss is minimized using the data partitions prepared in Section~\ref{sec:data_preprocessing}.
 
-The training procedure will involve defining the network architecture, initializing its parameters, calculating the composite loss function, and updating the network weights through an optimization algorithm.
+\subsection{Parameter Initialization}
 
-The following aspects will be discussed:
+The weights of the network will be initialized using a standard scheme such as Glorot (Xavier) initialization, and the biases will be set to zero. Because training results can depend on the random initialization, the random seed will be fixed for reproducibility and the training will be repeated with several different seeds [specify number].
 
-\begin{itemize}
-    \item Training and validation data preparation.
-    \item Selection of optimization algorithms.
-    \item Configuration of learning rates and training iterations.
-    \item Selection of collocation points for evaluating the governing equations.
-    \item Monitoring and minimization of the composite loss function.
-    \item Evaluation of convergence during training.
-\end{itemize}
+\subsection{Selection of Collocation Points}
+
+The governing equations will be enforced at $N_f$ collocation points sampled from the space-time computational domain using random or quasi-random sampling, such as Latin hypercube or Sobol sampling. Initial-condition points will be placed at $t=0$ over the domain, and boundary-condition points will be placed along the boundary over the simulation period. The numbers of points $N_f$, $N_{\mathrm{BC}}$, and $N_{\mathrm{IC}}$ will be [specify]. If the residuals are found to be concentrated in regions of steep gradients, the collocation points may be resampled or increased in those regions. The performance of a PINN depends on the placement of collocation points \cite{raissi2019}, so their effect will be examined in the analysis.
+
+\subsection{Optimization Algorithm}
+
+The network parameters $\theta$ will be updated by minimizing $\mathcal{L}_{\mathrm{total}}$ in Equation~\eqref{eq:total_loss} using gradient-based optimization. The Adam optimizer, with a learning rate [specify] that may be decayed during training, will be used for the main phase, and may be followed by a quasi-Newton method such as L-BFGS to refine the solution [confirm]. The number of training iterations will be [specify], and training may be stopped earlier if the loss no longer decreases beyond a set tolerance.
+
+\subsection{Weighting of the Loss Components}
+
+The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of each loss term. Because the terms can differ in numerical scale and PINN performance is sensitive to loss weighting \cite{raissi2019,tian2025}, the weights will initially be chosen so that the loss terms are of comparable magnitude and then adjusted using the validation set. The final values will be reported.
+
+\subsection{Hyperparameter Selection}
+
+Training hyperparameters, such as the learning rate, the weights $\lambda$, and the number of collocation points, will be selected using the validation set through a [grid or random] search. Bayesian optimization has been used for this purpose in related flood prediction studies \cite{liu2026,dikebreach2024} and may be considered. The test set will not be used for any tuning decision.
+
+\subsection{Monitoring of Training}
+
+During training, the total loss and each of its components $\mathcal{L}_{\mathrm{data}}$, $\mathcal{L}_{\mathrm{PDE}}$, $\mathcal{L}_{\mathrm{BC}}$, and $\mathcal{L}_{\mathrm{IC}}$ will be recorded at regular intervals together with the error on the validation set. These records will be used to judge whether training has converged, to detect instability or imbalance among the loss terms, and to support the convergence analysis in Section~\ref{sec:data_analysis}.
+
+\subsection{Training of the Baseline LSTM}
+
+The baseline LSTM will be trained on the training set to predict flood depth from rainfall sequences, with its hyperparameters selected on the validation set and a mean absolute error or mean squared error loss [select one]. Its architecture, including the number of layers and units, will be [specify]. Unlike the PINN, the LSTM does not include the governing equations in its loss, and its results are treated as a separate data-driven comparison.
+
+\subsection{Computational Environment}
+
+The models will be implemented in Python using PyTorch and DeepXDE, with automatic differentiation used to compute the derivatives required for the residuals. Training will be performed on [hardware specification], and the training time of each run will be recorded.
+
 
 \section{Model Validation and Evaluation}
+\label{sec:model_evaluation}
 
-The developed SWE-based PINN will be evaluated to determine its accuracy, convergence behavior, and physical consistency.
+This section defines the quantities used to assess the accuracy, convergence behavior, and physical consistency of the trained PINN. How these quantities are used to analyze and compare results is described in Section~\ref{sec:data_analysis}.
 
-The evaluation will consider the following metrics:
+\subsection{Reference Data and Test Set}
+
+Two kinds of reference data will be used, and they will be reported separately. The first is the observed flood depth in the testing set, which measures agreement with actual conditions where observations are available. The second is the solution from the classical numerical method described in Section~\ref{sec:classical_method}, evaluated over the computational domain, which measures how closely the PINN approximates the solution of the Shallow Water Equations. Because the second reference is itself a model output, agreement with it does not establish agreement with real flooding. The PINN and the classical method will be evaluated at the same spatial and temporal points, under the same initial conditions, boundary conditions, and rainfall inputs. Since observed velocities are unlikely to be available and the data loss uses depth only, $\hat{u}$ and $\hat{v}$ will be evaluated against the classical solution only.
+
+\subsection{Approximation Error Metrics}
+
+For each predicted variable $q \in \{h, u, v\}$, let $\hat{q}^{(i)}$ be the PINN prediction and $q_{\mathrm{ref}}^{(i)}$ the reference value at the $i$-th of $N$ evaluation points, and let $\bar{q}_{\mathrm{ref}}$ be the mean of the reference values. The following metrics will be computed.
 
 \begin{itemize}
-    \item \textbf{Root Mean Square Error (RMSE):} Measures the average magnitude of prediction errors while giving greater weight to larger errors.
-    
-    \item \textbf{Mean Absolute Error (MAE):} Measures the average absolute difference between predicted and reference values.
-    
-    \item \textbf{Coefficient of Determination ($R^2$):} Measures how well the model explains the variation in the reference data, where appropriate.
-    
-    \item \textbf{Physics-Based Residual Error:} Measures the extent to which the predicted solutions satisfy the governing Shallow Water Equations.
-    
-    \item \textbf{Convergence Analysis:} Examines the behavior of the model's loss function and approximation error throughout the training process.
+    \item \textbf{Root Mean Square Error (RMSE):} measures the average magnitude of prediction errors while giving greater weight to larger errors.
+    \begin{equation}
+    \mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\hat{q}^{(i)} - q_{\mathrm{ref}}^{(i)}\right)^2}
+    \label{eq:rmse}
+    \end{equation}
+
+    \item \textbf{Mean Absolute Error (MAE):} measures the average absolute difference between predicted and reference values.
+    \begin{equation}
+    \mathrm{MAE} = \frac{1}{N}\sum_{i=1}^{N}\left|\hat{q}^{(i)} - q_{\mathrm{ref}}^{(i)}\right|
+    \label{eq:mae}
+    \end{equation}
+
+    \item \textbf{Relative $L^2$ Error:} measures the error relative to the magnitude of the reference solution, allowing comparison across variables of different scale.
+    \begin{equation}
+    E_{L^2} = \frac{\left\|\hat{q} - q_{\mathrm{ref}}\right\|_2}{\left\|q_{\mathrm{ref}}\right\|_2}
+    \label{eq:rell2}
+    \end{equation}
+
+    \item \textbf{Coefficient of Determination ($R^2$):} measures how well the model explains the variation in the reference data, where appropriate.
+    \begin{equation}
+    R^2 = 1 - \frac{\sum_{i=1}^{N}\left(q_{\mathrm{ref}}^{(i)} - \hat{q}^{(i)}\right)^2}{\sum_{i=1}^{N}\left(q_{\mathrm{ref}}^{(i)} - \bar{q}_{\mathrm{ref}}\right)^2}
+    \label{eq:r2}
+    \end{equation}
 \end{itemize}
 
-The PINN predictions will be compared with available measured observations or numerical solutions obtained using a classical method for solving the Shallow Water Equations.
+\subsection{Physical Consistency Metrics}
+
+\begin{itemize}
+    \item \textbf{Physics-Based Residual Error:} measures the extent to which the predicted solution satisfies the governing Shallow Water Equations. It uses the residuals $r_h$, $r_u$, and $r_v$ defined in Section~\ref{subsec:physics_constraints}, evaluated on a set of $N_f'$ test collocation points that were not used in training:
+    \begin{equation}
+    \mathcal{R}_{\mathrm{PDE}} = \frac{1}{N_f'}\sum_{i=1}^{N_f'}\left[\left(r_h^{(i)}\right)^2 + \left(r_u^{(i)}\right)^2 + \left(r_v^{(i)}\right)^2\right].
+    \label{eq:residual_error}
+    \end{equation}
+
+    \item \textbf{Mass-Balance Error:} measures how well the predicted solution conserves water mass over the domain $\Omega$. Let $V(t)=\int_{\Omega}\hat{h}\,dA$ be the total predicted water volume. Integrating the continuity equation gives the expected volume change, and the error is the discrepancy
+    \begin{equation}
+    E_{\mathrm{mass}}(t) = \left| V(t) - V(0) - \int_0^t \left[ \int_{\Omega}(R-D)\,dA - \oint_{\partial\Omega} \hat{h}\,(\hat{\mathbf{u}}\cdot\mathbf{n})\,ds \right] d\tau \right|,
+    \label{eq:mass_balance}
+    \end{equation}
+    where $\hat{\mathbf{u}}=(\hat{u},\hat{v})$ and $\mathbf{n}$ is the outward unit normal on the boundary $\partial\Omega$. The drainage rate $D$ is taken as zero if drainage is not included in the final formulation. This error is expected to be near zero for a solution that conserves mass.
+\end{itemize}
+
+\subsection{Convergence Measures}
+
+Convergence of the PINN will be described by the evolution of the total loss, its components, and the validation error over the training iterations. Convergence of the approximation will additionally be examined by observing how the error metrics change as the number of collocation points or the network size is varied. For the classical method, convergence will be examined with respect to mesh refinement as described in Section~\ref{sec:classical_method}.
+
+\subsection{Evaluation of the Baseline LSTM}
+
+The baseline LSTM will be evaluated on the same testing set using RMSE and MAE on the predicted flood depth. Since the LSTM predicts depth only and does not include the governing equations, the physical consistency metrics apply to the PINN and the classical method only.
+
+\subsection{Computational Cost (Supplementary)}
+
+The training time and prediction time of the PINN, the training and prediction time of the LSTM, and the run time of the classical method will be recorded as supplementary information. Computational cost is not the primary basis of the comparison, since the objectives of the study concern accuracy, convergence, and physical consistency.
+
 
 \section{Data Analysis Procedure}
+\label{sec:data_analysis}
 
-The results generated by the proposed model will be analyzed using quantitative and numerical methods.
-
-The analysis will focus on the following:
+This section describes how the results produced under the procedures of Sections~\ref{sec:model_training} and~\ref{sec:model_evaluation} will be analyzed. The metrics themselves are defined in Section~\ref{sec:model_evaluation}. The analysis is quantitative and numerical and follows the specific objectives of the study.
 
 \begin{enumerate}
-    \item Examining the convergence behavior of the PINN during training.
-    
-    \item Measuring the approximation error between the predicted and reference solutions.
-    
-    \item Evaluating the physical consistency of the predicted water depth and velocity using the governing equations.
-    
-    \item Comparing the performance of the PINN with a classical numerical method.
-    
-    \item Interpreting the results to determine the effectiveness and limitations of the proposed model for flood prediction.
+    \item \textbf{Convergence analysis.} The recorded loss components and validation error will be plotted against training iterations to determine whether and how quickly training converges, and whether any loss term dominates or stagnates. Results from repeated runs with different random seeds will be summarized by their mean and standard deviation to assess the stability of training.
+
+    \item \textbf{Approximation error analysis.} The error metrics will be computed for the PINN on the testing set against both reference data, for each of $\hat{h}$, $\hat{u}$, and $\hat{v}$ where a reference exists. Error will also be examined spatially and over time, through difference maps and time series at selected locations, to identify where and when the PINN departs from the reference.
+
+    \item \textbf{Physical consistency analysis.} The residual error $\mathcal{R}_{\mathrm{PDE}}$ and the mass-balance error $E_{\mathrm{mass}}(t)$ will be reported, and the spatial distribution of the residuals will be examined to identify regions where the governing equations are least satisfied.
+
+    \item \textbf{Comparison with the classical numerical method.} The error metrics of the PINN will be compared with those of the classical method using the same evaluation points and conditions, and presented side by side in tables. Because only a selected numerical scheme and set of conditions is used, the comparison will not be interpreted as showing that one method is generally superior.
+
+    \item \textbf{Comparison with the baseline LSTM.} The depth predictions of the PINN and the LSTM will be compared using RMSE and MAE on the same testing set. This is treated as a separate data-driven evaluation and is reported apart from the comparison with the classical method.
+
+    \item \textbf{Sensitivity analysis.} The effects of the loss weights, the number of collocation points, and, where applicable, rainfall intensity on the results will be examined, since these have been reported to affect PINN performance \cite{raissi2019,tian2025}.
+
+    \item \textbf{Interpretation.} The results will be interpreted against the objectives of the study. The PINN will be considered to approximate the reference solution adequately where its error remains within a tolerance of [specify, e.g., a relative $L^2$ error below $\epsilon$] and its residual and mass-balance errors are small. The strengths and limitations of the model will be discussed in light of the data quality, the use of simulated data, the assumptions of the Shallow Water Equations, and the selected study area, consistent with the scope and limitations of the study.
 \end{enumerate}
 
-The findings will be presented using appropriate tables, graphs, and other visual representations to support the interpretation of the model's performance.
+The findings will be presented using tables of error metrics, plots of the loss and error histories, contour maps of the predicted $\hat{h}$, $\hat{u}$, and $\hat{v}$ and of the errors and residuals, and time-series comparisons at selected locations.
