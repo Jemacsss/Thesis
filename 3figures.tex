@@ -7,111 +7,658 @@ This chapter presents the research methodology that will be followed in developi
 
 \section{Research Methodology}
 
-This study will employ a computational and mathematical modeling approach to develop a Physics-Informed Neural Network based on the Shallow Water Equations. The proposed model will incorporate physical laws governing water flow into the neural network training process to predict water depth and horizontal water velocity.
+This study will use mathematical modeling and computational methods to develop a Physics-Informed Neural Network (PINN) that incorporates the two-dimensional, depth-averaged Shallow Water Equations (SWE) to model floodwater movement. The proposed model will incorporate the physical laws governing water flow into the neural network training process to predict water depth in selected areas in Pasig City, Philippines.
 
-The developed model will be evaluated by examining its convergence, approximation error, and consistency with the governing physical equations. Its performance will also be compared with a classical numerical method for solving the Shallow Water Equations.
+The proposed model will consider rainfall as a water source and drainage as a water removal term in the continuity equation. This will allow the researchers to account for the contribution of precipitation and the removal of surface water through drainage systems. The model will also consider terrain elevation and friction effects in representing the movement of floodwater.
+
+The researchers intend to implement the SWE-based PINN using Python, PyTorch, and DeepXDE. Automatic differentiation will be utilized to calculate the partial derivatives required to construct the physics-based residuals of the governing equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
+
+The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. Its prediction performance will also be compared with a Long Short-Term Memory (LSTM) model, which will serve as a baseline using historical rainfall and flood observations. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
+
 
 \section{Research Design}
 
-This study will utilize a quantitative, computational, and model-development research design. It will involve the mathematical formulation of the Shallow Water Equations, implementation of a Physics-Informed Neural Network, and numerical experiments to assess the model's performance.
+This study will utilize a quantitative, computational, and model-development research design. It will involve the mathematical formulation of the Shallow Water Equations, the development of a Physics-Informed Neural Network, and numerical experiments to assess the performance of the proposed model.
 
-The study will use quantitative evaluation metrics to measure prediction accuracy, convergence behavior, and physical consistency. Comparisons with a classical numerical method will be conducted to determine the performance of the proposed model.
+The research will begin with the identification and collection of relevant rainfall, geographical, hydrological, and drainage-related data for the selected study area. The collected datasets will undergo preprocessing to ensure their suitability for mathematical computation and neural network training.
+
+Following data preparation, the researchers will formulate the governing Shallow Water Equations, incorporating rainfall and drainage into the continuity equation. The proposed PINN will then be developed to approximate water depth and horizontal water velocities using the selected input variables. The governing equations will be incorporated into the network through automatic differentiation and physics-based residuals. Initial and boundary conditions will also be established based on available geographical and hydrological information.
+
+An LSTM model will also be considered as a baseline for comparison using historical rainfall and flood observations. The performance of the proposed models will be assessed using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE). The researchers will additionally examine the PDE residual errors and convergence behavior of the PINN to evaluate its physical consistency and training performance.
+
+The results will be analyzed to determine the potential of the proposed SWE-based PINN for flood prediction in the selected study area. All model configurations, procedures, and comparisons will remain subject to the availability of the required datasets and the final specifications of the study.
+
 
 \section{Research Locale and Period}
 
-The study will focus on selected flood-prone areas in Pasig City, Philippines, particularly areas associated with the Pasig River and its relevant waterways.
+The study will focus on selected areas in Pasig City, Philippines. The area will serve as the spatial domain for the proposed mathematical model, where the movement of surface water will be represented using the Shallow Water Equations.
 
-The research will cover the period from [Start Date] to [End Date]. The selected study area and simulation domain will be determined based on the availability of geographical, rainfall, and hydrological datasets required for the mathematical model.
+The selection of the study area will consider the availability of geographical, rainfall, hydrological, and drainage-related information. These datasets will be necessary for representing the terrain characteristics, rainfall conditions, water movement, and drainage features that may affect flooding within the selected domain.
+
+The final study area, period coverage, and extent of the simulation domain will be determined based on the availability, accessibility, and suitability of the datasets required for the proposed model.
+
 
 \section{Sources of Data}
 
-The study will utilize secondary data obtained from relevant government agencies, public databases, and other reliable sources. These datasets will provide the necessary information for developing, training, and evaluating the proposed model.
+The study will utilize secondary data obtained from relevant government agencies, public databases, and other reliable sources. These datasets will provide the geographical, meteorological, hydrological, and drainage-related information required for the development, training, and evaluation of the proposed SWE-based PINN.
 
-The potential data requirements include:
+The potential data requirements and sources include the following:
 
 \begin{itemize}
-    \item \textbf{Rainfall Data:} Historical rainfall measurements from relevant meteorological monitoring stations.
-    
-    \item \textbf{Water-Level Data:} Historical water-level measurements from the Pasig River and other relevant waterways.
-    
-    \item \textbf{River Flow and Discharge Data:} Available measurements describing the movement and volume of water within the selected waterways.
-    
-    \item \textbf{Geographic and Elevation Data:} Digital Elevation Models (DEM) and other geographical information describing the terrain of the study area.
-    
-    \item \textbf{Historical Flood Observations:} Available records of flood occurrences, water depths, durations, and affected locations.
-    
-    \item \textbf{Initial and Boundary Conditions:} Data required to establish the initial state of the water system and the conditions along the boundaries of the simulation domain.
+    \item \textbf{Rainfall Data:} Historical rainfall measurements will be requested from the Philippine Atmospheric, Geophysical and Astronomical Services Administration (PAGASA). These data will provide information about precipitation within the selected study area and will be used to represent rainfall as a source term in the continuity equation.
+
+    \item \textbf{Geographic and Elevation Data:} Digital Elevation Model (DEM) or Digital Terrain Model (DTM) data will be considered to represent the terrain elevation of the selected study area. These data may be obtained from available National Mapping and Resource Information Authority (NAMRIA) products or other reliable geographical data sources. Terrain elevation will be used to represent the effect of ground slope on water movement.
+
+    \item \textbf{Water-Level and Historical Flood Data:} Historical flood records and available water-level measurements may be requested from relevant government agencies, including the Pasig City Disaster Risk Reduction and Management Office (CDRRMO) and other agencies with accessible hydrological records. These records may include flood occurrence dates, affected locations, flood depths, durations, and water-level measurements. The available observations will be considered for model training, validation, or evaluation, depending on their completeness and suitability.
+
+    \item \textbf{Drainage-Related Data:} Available drainage network maps, drainage infrastructure records, and other relevant information may be requested from the Pasig City Engineering Office or other responsible agencies. These data will be examined to determine how drainage characteristics may be represented through the proposed drainage removal term in the continuity equation.
+
+    \item \textbf{Initial and Boundary Condition Data:} Available hydrological and geographical information will be considered in establishing the initial state of the water system and the conditions along the boundaries of the selected simulation domain.
 \end{itemize}
 
-The final selection of datasets will depend on their availability, accessibility, completeness, and suitability for the proposed mathematical model.
+If sufficient local flood observations cannot be obtained, available research datasets and simulated flood data may be considered as alternative sources for model development and testing. However, simulated data will be distinguished from actual historical observations during model evaluation.
+
+The final selection of datasets will depend on their availability, accessibility, completeness, spatial resolution, and suitability for the proposed mathematical model.
+
 
 \section{Model Parameters, Variables, and Initial/Boundary Conditions}
 
-This section identifies the variables and parameters used in formulating and implementing the SWE-based PINN.
+This section identifies the variables and physical parameters that will be considered in formulating and implementing the proposed SWE-based PINN. The model will utilize spatial, temporal, rainfall, terrain, and drainage-related information to approximate water depth and horizontal water velocities within the selected study area.
 
-The model will consider the following variables:
+\textbf{Model Input Variables.} The proposed neural network will consider the following input variables:
 
 \begin{itemize}
-    \item \textbf{Spatial Coordinates:} The horizontal coordinates representing the position within the study area.
-    
-    \item \textbf{Time:} The temporal variable representing the progression of the flood simulation.
-    
-    \item \textbf{Water Depth:} The depth of water at a given spatial location and time.
-    
-    \item \textbf{Horizontal Water Velocity:} The velocity components describing water movement in the horizontal directions.
-    
-    \item \textbf{Rainfall:} Precipitation data that may contribute to the source terms of the governing equations.
+    \item \textbf{Spatial Coordinates ($x,y$):} The horizontal coordinates representing the position of a particular location within the study area.
+
+    \item \textbf{Time ($t$):} The temporal variable representing the progression of the flood simulation.
+
+    \item \textbf{Rainfall ($R(x,y,t)$):} The rainfall rate at a given spatial location and time, which will serve as a water source in the continuity equation.
+
+    \item \textbf{Terrain Elevation ($z(x,y)$):} The ground elevation at a given spatial location, which will be used to represent terrain slope and its influence on water movement.
+
+    \item \textbf{Drainage Removal Rate ($D(x,y,t)$):} The proposed rate of surface water removal through drainage at a given spatial location and time. This variable will be incorporated as a negative source term in the continuity equation.
 \end{itemize}
 
-The model parameters will include relevant physical quantities and numerical settings, such as gravitational acceleration, terrain elevation, friction coefficients, and other parameters required by the governing equations.
+\textbf{Model Output Variables.} The proposed model will predict the following quantities:
 
-Initial and boundary conditions will be established using available hydrological and geographical information to define the behavior of the water system within the simulation domain.
+\begin{itemize}
+    \item \textbf{Water Depth ($h(x,y,t)$):} The depth of water at a given spatial location and time.
+
+    \item \textbf{Horizontal Water Velocity ($u(x,y,t)$):} The velocity component describing water movement in the x-direction.
+
+    \item \textbf{Horizontal Water Velocity ($v(x,y,t)$):} The velocity component describing water movement in the y-direction.
+\end{itemize}
+
+\textbf{Physical Parameters.} The governing equations will include gravitational acceleration ($g$), terrain elevation ($z$), and friction source terms ($S_{fx}$ and $S_{fy}$), which represent the effects of friction on water movement in the horizontal directions. Other physical and numerical parameters required by the mathematical formulation will be determined based on the selected model configuration and available data.
+
+\textbf{Governing Shallow Water Equations.} The proposed model will be based on the two-dimensional, depth-averaged Shallow Water Equations, consisting of the continuity equation and two momentum equations.
+
+The continuity equation, which represents the conservation of mass, will be formulated as:
+
+\[
+\frac{\partial h}{\partial t}
++\frac{\partial(hu)}{\partial x}
++\frac{\partial(hv)}{\partial y}
+=R-D
+\]
+
+where $R$ represents rainfall entering the surface-water system, while $D$ represents the proposed drainage removal rate. The drainage term will be incorporated as a negative source term to account for the removal of surface water.
+
+The momentum equation in the x-direction will be expressed as:
+
+\[
+\frac{\partial(hu)}{\partial t}
++\frac{\partial}{\partial x}
+\left(hu^2+\frac{1}{2}gh^2\right)
++\frac{\partial(huv)}{\partial y}
+=-gh\frac{\partial z}{\partial x}+S_{fx}
+\]
+
+Similarly, the momentum equation in the y-direction will be expressed as:
+
+\[
+\frac{\partial(hv)}{\partial t}
++\frac{\partial(huv)}{\partial x}
++\frac{\partial}{\partial y}
+\left(hv^2+\frac{1}{2}gh^2\right)
+=-gh\frac{\partial z}{\partial y}+S_{fy}
+\]
+
+These equations will describe the movement of water in the horizontal directions, considering changes in momentum, gravitational effects, terrain slope, and friction.
+
+\textbf{Initial Conditions.} Initial conditions will define the water depth and horizontal velocities within the selected study area at the beginning of the simulation, or $t=0$. These conditions will be represented mathematically as:
+
+\[
+h(x,y,0)=h_0(x,y)
+\]
+
+\[
+u(x,y,0)=u_0(x,y)
+\]
+
+\[
+v(x,y,0)=v_0(x,y)
+\]
+
+where $h_0(x,y)$ represents the initial water depth, while $u_0(x,y)$ and $v_0(x,y)$ represent the initial horizontal velocity components. If the selected area is assumed to be initially dry, zero initial water depth and velocity may be considered. Otherwise, the initial conditions will be established using available water-level observations or suitable hydrological estimates. The final initial values will depend on the conditions of the selected study area and the availability of relevant data.
+
+\textbf{Boundary Conditions.} Boundary conditions will describe the behavior of water along the edges of the computational domain. Depending on the geographical and hydrological characteristics of the selected area, the model may consider inflow, outflow, and no-flow boundaries.
+
+The specific boundary types and their corresponding mathematical expressions will be determined after identifying the study area and examining the available hydrological and geographical data.
+
+The final values and formulations of the model variables, physical parameters, initial conditions, and boundary conditions will depend on the selected study area and the datasets that can be obtained. Any assumptions made due to data limitations will be identified and considered when interpreting the results of the proposed model.
+
 
 \section{Mathematical Model Formulation}
+\label{sec:mathematical_model}
 
-This section presents the mathematical foundation of the proposed model using the Shallow Water Equations.
+This study employs the two-dimensional Shallow Water Equations (SWE)
+to represent the behavior of floodwater across the study area. These
+equations describe the conservation of water mass and momentum and
+provide the physical foundation of the proposed Physics-Informed Neural
+Network (PINN) model.
+
+The mathematical formulation considers flood depth, flow velocities,
+rainfall input, and terrain elevation. The governing equations are
+incorporated into the PINN training process to ensure that the predicted
+flood conditions are consistent with the underlying physical principles
+of shallow water flow.
 
 \subsection{Governing Shallow Water Equations}
+\label{subsec:governing_swe}
 
-Present the system of partial differential equations describing the movement of water across the selected study area.
+The two-dimensional Shallow Water Equations consist of three governing
+equations: one equation for conservation of mass and two equations for
+conservation of momentum in the horizontal directions.
+
+The system is expressed in conservative form as follows:
+
+\begin{equation}
+\frac{\partial h}{\partial t}
++
+\frac{\partial (hu)}{\partial x}
++
+\frac{\partial (hv)}{\partial y}
+=
+R
+\label{eq:swe_mass}
+\end{equation}
+
+\begin{equation}
+\frac{\partial (hu)}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+hu^2 + \frac{1}{2}gh^2
+\right)
++
+\frac{\partial (huv)}{\partial y}
+=
+-gh\frac{\partial z}{\partial x}
+\label{eq:swe_x_momentum}
+\end{equation}
+
+\begin{equation}
+\frac{\partial (hv)}{\partial t}
++
+\frac{\partial (huv)}{\partial x}
++
+\frac{\partial}{\partial y}
+\left(
+hv^2 + \frac{1}{2}gh^2
+\right)
+=
+-gh\frac{\partial z}{\partial y}
+\label{eq:swe_y_momentum}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $h(x,y,t)$ is the water depth at a given location and time;
+    \item $u(x,y,t)$ is the flow velocity in the $x$-direction;
+    \item $v(x,y,t)$ is the flow velocity in the $y$-direction;
+    \item $R(x,y,t)$ is the rainfall source term;
+    \item $g$ is the gravitational acceleration;
+    \item $z(x,y)$ is the terrain elevation;
+    \item $x$ and $y$ represent the spatial coordinates; and
+    \item $t$ represents time.
+\end{itemize}
+
+The equations describe how water depth and flow velocities change
+over space and time. The rainfall term represents the contribution
+of rainfall to the water depth, while terrain elevation influences
+the movement of water through gravitational effects.
 
 \subsection{Conservation of Mass}
+\label{subsec:conservation_mass}
 
-Discuss the continuity equation governing the conservation of water mass within the simulation domain.
+The conservation of mass equation describes the relationship between
+changes in water depth, water movement, and rainfall input. It is
+expressed as:
+
+\begin{equation}
+\frac{\partial h}{\partial t}
++
+\frac{\partial (hu)}{\partial x}
++
+\frac{\partial (hv)}{\partial y}
+=
+R
+\end{equation}
+
+The first term represents the rate of change of water depth over time.
+The second and third terms describe the horizontal movement of water
+in the $x$- and $y$-directions, respectively. The rainfall source term
+accounts for the additional water entering the system.
+
+This equation ensures that the predicted water depth follows the
+principle of mass conservation.
+
+% OPTIONAL: Include drainage only if supported by the study scope
+% and available data.
+%
+% If drainage is incorporated, the equation may be extended as:
+%
+% \begin{equation}
+% \frac{\partial h}{\partial t}
+% + \frac{\partial (hu)}{\partial x}
+% + \frac{\partial (hv)}{\partial y}
+% = R - D_{\mathrm{effective}}
+% \end{equation}
+%
+% where D_effective represents the effective drainage rate.
 
 \subsection{Conservation of Momentum}
+\label{subsec:conservation_momentum}
 
-Present the momentum equations describing changes in water velocity due to gravitational forces, terrain slope, and friction.
+The conservation of momentum equations describe the movement of
+floodwater in the horizontal directions. These equations account
+for changes in momentum, pressure forces, and the influence of
+terrain elevation.
+
+The momentum equation in the $x$-direction is given by:
+
+\begin{equation}
+\frac{\partial (hu)}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+hu^2 + \frac{1}{2}gh^2
+\right)
++
+\frac{\partial (huv)}{\partial y}
+=
+-gh\frac{\partial z}{\partial x}
+\end{equation}
+
+Similarly, the momentum equation in the $y$-direction is:
+
+\begin{equation}
+\frac{\partial (hv)}{\partial t}
++
+\frac{\partial (huv)}{\partial x}
++
+\frac{\partial}{\partial y}
+\left(
+hv^2 + \frac{1}{2}gh^2
+\right)
+=
+-gh\frac{\partial z}{\partial y}
+\end{equation}
+
+The terms on the left-hand side represent the changes and transport
+of momentum. The terms on the right-hand side represent the
+gravitational effects caused by variations in terrain elevation.
+
+These equations allow the PINN model to account for the physical
+behavior of floodwater rather than relying exclusively on observed
+or simulated flood-depth values.
 
 \subsection{Initial Conditions}
+\label{subsec:initial_conditions}
 
-Define the initial water depth and horizontal velocity conditions at the beginning of the simulation.
+Initial conditions define the state of the flood system at the
+beginning of the simulation. They establish the initial water depth
+and flow velocities throughout the study area.
+
+The initial conditions are expressed as:
+
+\begin{equation}
+h(x,y,0) = h_0(x,y)
+\end{equation}
+
+\begin{equation}
+u(x,y,0) = u_0(x,y)
+\end{equation}
+
+\begin{equation}
+v(x,y,0) = v_0(x,y)
+\end{equation}
+
+where $h_0$, $u_0$, and $v_0$ represent the initial water depth and
+initial flow velocities, respectively.
+
+For locations assumed to be initially dry, the initial water depth
+may be set to zero:
+
+\begin{equation}
+h(x,y,0) = 0
+\end{equation}
+
+The appropriate initial values will depend on the available
+hydrological data and the selected flood simulation scenario.
 
 \subsection{Boundary Conditions}
+\label{subsec:boundary_conditions}
 
-Specify the conditions imposed along the boundaries of the computational domain, including relevant inflow, outflow, or other boundary constraints.
+Boundary conditions specify the behavior of floodwater along the
+edges of the computational domain. They describe how water enters,
+leaves, or behaves at the boundaries of the study area.
+
+In general, the boundary conditions may be expressed as:
+
+\begin{equation}
+h(x,y,t) = h_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+\begin{equation}
+u(x,y,t) = u_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+\begin{equation}
+v(x,y,t) = v_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$
+represent the prescribed boundary values for water depth and
+flow velocities.
+
+The specific boundary conditions will be determined based on the
+geographical extent of the study area, available river or drainage
+information, and the selected flood scenario.
+
+% ==========================================
+% 3.7 PINN MODEL ARCHITECTURE
+% ==========================================
 
 \section{PINN Model Architecture}
+\label{sec:pinn_architecture}
 
-This section describes the architecture and mathematical structure of the Physics-Informed Neural Network used to approximate the solutions of the Shallow Water Equations.
+The proposed model utilizes a Physics-Informed Neural Network
+(PINN) to estimate flood conditions while incorporating the
+governing Shallow Water Equations into the learning process.
+Unlike conventional neural networks that primarily learn from
+data, the PINN model incorporates physical constraints into its
+loss function to encourage physically consistent predictions.
+
+The network is trained using available flood-related data and
+the residuals of the governing equations. Through this approach,
+the model aims to produce flood-depth predictions that are
+consistent with both the available data and the physical
+principles of shallow water flow.
 
 \subsection{Neural Network Structure}
+\label{subsec:neural_network_structure}
 
-Describe the neural network architecture, including its input layer, hidden layers, activation functions, and output layer.
+The PINN is represented by a neural network with trainable
+parameters consisting of weights and biases. The network
+approximates the unknown flood variables as continuous functions
+of spatial coordinates, time, rainfall, and terrain information.
+
+The general neural network representation is:
+
+\begin{equation}
+\left[
+\hat{h}, \hat{u}, \hat{v}
+\right]
+=
+f_{\theta}
+\left(
+x,y,t,R(x,y,t),z(x,y)
+\right)
+\end{equation}
+
+where $f_{\theta}$ represents the neural network parameterized
+by $\theta$, which contains the trainable weights and biases.
+
+The network parameters are optimized during training by minimizing
+a composite loss function consisting of data-based and
+physics-based components.
 
 \subsection{Input and Output Variables}
+\label{subsec:input_output_variables}
 
-Identify the spatial coordinates and time as the primary network inputs. The outputs will represent the predicted water depth and horizontal water velocity components.
+The PINN model uses spatial, temporal, rainfall, and terrain
+information as input variables. These variables provide the
+information needed to estimate the flood conditions across the
+study area.
+
+The input vector is defined as:
+
+\begin{equation}
+\mathbf{X}
+=
+\left[
+x,\ y,\ t,\ R(x,y,t),\ z(x,y)
+\right]
+\end{equation}
+
+The output vector is defined as:
+
+\begin{equation}
+\mathbf{Y}
+=
+\left[
+\hat{h}(x,y,t),\
+\hat{u}(x,y,t),\
+\hat{v}(x,y,t)
+\right]
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $x,y$ are the spatial coordinates;
+    \item $t$ is the time variable;
+    \item $R(x,y,t)$ is the rainfall input;
+    \item $z(x,y)$ is the terrain elevation;
+    \item $\hat{h}$ is the predicted flood depth;
+    \item $\hat{u}$ is the predicted velocity in the $x$-direction; and
+    \item $\hat{v}$ is the predicted velocity in the $y$-direction.
+\end{itemize}
+
+The predicted flood depth is the primary variable of interest,
+while the velocity components support the representation of
+water movement within the study area.
 
 \subsection{Physics-Based Constraints}
+\label{subsec:physics_constraints}
 
-Explain how the Shallow Water Equations are incorporated into the network using automatic differentiation to calculate the partial derivatives required for the governing equations.
+The physical behavior of the predicted flood variables is enforced
+through the residuals of the governing Shallow Water Equations.
+Automatic differentiation is used to calculate the required
+partial derivatives of the neural network outputs with respect
+to spatial coordinates and time.
+
+The residual of the conservation of mass equation is defined as:
+
+\begin{equation}
+r_h =
+\frac{\partial \hat{h}}{\partial t}
++
+\frac{\partial (\hat{h}\hat{u})}{\partial x}
++
+\frac{\partial (\hat{h}\hat{v})}{\partial y}
+-
+R
+\end{equation}
+
+The residual of the momentum equation in the $x$-direction is:
+
+\begin{equation}
+\begin{aligned}
+r_u ={}&
+\frac{\partial (\hat{h}\hat{u})}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+\hat{h}\hat{u}^{2}
++
+\frac{1}{2}g\hat{h}^{2}
+\right)\\
+&+
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial y}
++
+g\hat{h}\frac{\partial z}{\partial x}
+\end{aligned}
+\end{equation}
+
+The residual of the momentum equation in the $y$-direction is:
+
+\begin{equation}
+\begin{aligned}
+r_v ={}&
+\frac{\partial (\hat{h}\hat{v})}{\partial t}
++
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial x}\\
+&+
+\frac{\partial}{\partial y}
+\left(
+\hat{h}\hat{v}^{2}
++
+\frac{1}{2}g\hat{h}^{2}
+\right)
++
+g\hat{h}\frac{\partial z}{\partial y}
+\end{aligned}
+\end{equation}
+
+The residuals measure the degree to which the network predictions
+deviate from the governing physical equations. Ideally, these
+residuals approach zero during model training.
 
 \subsection{Loss Function Formulation}
+\label{subsec:loss_function}
 
-Present the composite loss function, including the data loss, initial condition loss, boundary condition loss, and physics-based residual loss.
+The PINN model is trained by minimizing a composite loss function
+that combines the prediction error and the physical constraints
+imposed by the governing equations.
 
-Explain how the different loss components are combined and minimized during training to obtain physically consistent predictions.
+The total loss function is expressed as:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{total}}
+=
+\mathcal{L}_{\mathrm{data}}
++
+\lambda_{\mathrm{PDE}}\mathcal{L}_{\mathrm{PDE}}
++
+\lambda_{\mathrm{BC}}\mathcal{L}_{\mathrm{BC}}
++
+\lambda_{\mathrm{IC}}\mathcal{L}_{\mathrm{IC}}
+\label{eq:total_loss}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $\mathcal{L}_{\mathrm{data}}$ is the data loss;
+    \item $\mathcal{L}_{\mathrm{PDE}}$ is the governing-equation residual loss;
+    \item $\mathcal{L}_{\mathrm{BC}}$ is the boundary-condition loss;
+    \item $\mathcal{L}_{\mathrm{IC}}$ is the initial-condition loss; and
+    \item $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and
+    $\lambda_{\mathrm{IC}}$ are weighting coefficients.
+\end{itemize}
+
+\subsubsection*{Data Loss}
+
+The data loss measures the difference between the predicted flood
+depth and the corresponding reference flood-depth values. It is
+calculated using the mean squared error:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{data}}
+=
+\frac{1}{N_d}
+\sum_{i=1}^{N_d}
+\left(
+\hat{h}_i-h_i
+\right)^2
+\end{equation}
+
+where $N_d$ is the number of available reference observations,
+$\hat{h}_i$ is the predicted flood depth, and $h_i$ is the
+corresponding reference value.
+
+\subsubsection*{Physics Loss}
+
+The physics loss penalizes violations of the governing
+Shallow Water Equations. It is defined as:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{PDE}}
+=
+\frac{1}{N_f}
+\sum_{i=1}^{N_f}
+\left[
+(r_h^{(i)})^2
++
+(r_u^{(i)})^2
++
+(r_v^{(i)})^2
+\right]
+\end{equation}
+
+where $N_f$ is the number of collocation points at which the
+governing-equation residuals are evaluated.
+
+\subsubsection*{Boundary Condition Loss}
+
+The boundary condition loss penalizes deviations between the
+predicted values and the prescribed boundary conditions:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{BC}}
+=
+\frac{1}{N_{\mathrm{BC}}}
+\sum_{i=1}^{N_{\mathrm{BC}}}
+\Big[
+&(\hat{h}_i-h_{\mathrm{BC},i})^2\\
+&+(\hat{u}_i-u_{\mathrm{BC},i})^2\\
+&+(\hat{v}_i-v_{\mathrm{BC},i})^2
+\Big]
+\end{aligned}
+\end{equation}
+
+where $N_{\mathrm{BC}}$ is the number of boundary points used
+during training.
+
+\subsubsection*{Initial Condition Loss}
+
+The initial condition loss ensures that the predicted flood
+variables agree with the specified initial state:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{IC}}
+=
+\frac{1}{N_{\mathrm{IC}}}
+\sum_{i=1}^{N_{\mathrm{IC}}}
+\Big[
+&(\hat{h}_i-h_{0,i})^2\\
+&+(\hat{u}_i-u_{0,i})^2\\
+&+(\hat{v}_i-v_{0,i})^2
+\Big]
+\end{aligned}
+\end{equation}
+
+where $N_{\mathrm{IC}}$ is the number of initial-condition points.
+
+By minimizing the total loss function, the network parameters
+are optimized to reduce prediction errors while satisfying the
+physical constraints imposed by the Shallow Water Equations.
 
 \section{Data Preprocessing}
 \label{sec:data_preprocessing}
