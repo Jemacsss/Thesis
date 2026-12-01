@@ -4,29 +4,41 @@
 
 \section{Background of the Study}
 
-% Discuss the background of the study, including the current situation of flooding in the Philippines, the importance of flood prediction, and the limitations of existing flood modeling approaches. Introduce the Shallow Water Equations (SWE) and Physics-Informed Neural Networks (PINNs) as the mathematical and computational approaches that will be used in the study.
+Flooding remains one of the major environmental challenges in the Philippines, particularly in highly urbanized areas where heavy rainfall, limited drainage capacity, and changes in land use contribute to the accumulation of surface water. In Metro Manila, flooding continues to affect residential communities, transportation systems, commercial establishments, and public infrastructure. Pasig City, which is situated near major waterways such as the Pasig River and is surrounded by densely developed urban areas, is among the locations that may experience flooding during periods of intense rainfall. These conditions highlight the importance of mathematical and computational approaches that can help predict flood behavior and improve the understanding of water movement in urban environments.
+% TODO: add a citation for flooding in Metro Manila / Pasig City (e.g., a government or published source).
 
-Flooding remains one of the major environmental challenges in the Philippines, particularly in highly urbanized areas where heavy rainfall, limited drainage capacity, and changes in land use contribute to the accumulation of surface water. In Metro Manila, flooding continues to affect residential communities, transportation systems, commercial establishments, and public infrastructure. Pasig City, which is situated near major waterways such as the Pasig River and is surrounded by densely developed urban areas, is among the locations that may experience significant flooding during periods of intense rainfall. These conditions highlight the importance of developing mathematical and computational approaches that can help predict flood behavior and improve the understanding of water movement in urban environments.
+Flood prediction plays an important role in disaster risk reduction and urban planning. Accurate estimates of water depth and flow velocity can provide valuable information for identifying flood-prone areas and understanding the possible progression of inundation. Traditional hydrodynamic models simulate water movement by numerically solving governing mathematical equations. Although these models can be accurate, they are computationally slow and data-intensive \cite{liu2026}. \citeA{guo2021} noted that computational efficiency, model complexity, and the availability of high-quality input data are important challenges in urban flood modeling. The practical consequence of this cost was illustrated by \citeA{dikebreach2024}, who reported that simulating flood spread over a large area with a hydrodynamic model can take 6 to 10 hours, which is too long when authorities need predictions within seconds or minutes to support evacuation decisions.
 
-Flood prediction plays an important role in disaster risk reduction and urban planning. Accurate estimates of water depth and flow velocity can provide valuable information for identifying flood-prone areas and understanding the possible progression of inundation. Traditional hydrodynamic models are commonly used to simulate water movement by solving governing mathematical equations. However, these approaches may require substantial computational resources, detailed environmental data, and considerable processing time, particularly when applied to complex urban settings. Meanwhile, data-driven machine learning models can provide efficient predictions but may not fully incorporate the physical laws governing water flow.
+Data-driven machine learning models offer a faster alternative. For example, the Long Short-Term Memory (LSTM) network of \citeA{dikebreach2024} produced flood-depth predictions in a fraction of a second after training. However, such models depend heavily on their training data, may behave as ``black boxes,'' and may produce predictions that violate physical principles \cite{liu2026,hybridreview2026}. In their systematic review of hybrid flood inundation models, \citeA{hybridreview2026} described this trade-off between the realism of physics-based models and the speed of machine learning models, and identified hybrid approaches as a way to combine the strengths of both.
 
-The Shallow Water Equations (SWE) provide a mathematical representation of water movement by describing the conservation of mass and momentum. These equations are widely used in flood modeling because they account for changes in water depth and horizontal velocity over space and time. However, solving the SWE numerically may involve computational challenges, especially when dealing with complex terrain and spatially varying conditions.
+The Shallow Water Equations (SWE) provide a mathematical representation of water movement by describing the conservation of mass and momentum in depth-averaged flow. These equations are widely used in flood modeling because they account for changes in water depth and horizontal velocity over space and time \cite{guo2021}. However, solving the SWE numerically may involve computational challenges, especially when dealing with complex terrain and spatially varying conditions.
 
-Physics-Informed Neural Networks (PINNs) offer an alternative computational approach by incorporating governing physical equations into the training process of a neural network. Instead of relying solely on observed data, PINNs use the residuals of the governing equations as part of their loss function. This allows the model to learn predictions while considering physical constraints.
+Physics-Informed Neural Networks (PINNs) are one such hybrid approach. Introduced by \citeA{raissi2019}, PINNs incorporate governing differential equations into the loss function of a neural network, so that the network is trained to be consistent with both the available data and the governing physical laws. \citeA{hybridreview2026} identified PINNs as especially promising because they embed physical laws directly into machine learning. PINNs have since been applied to flood problems. \citeA{liu2026} developed a Shallow Water Equation-based PINN for urban flood depth prediction in Hongshan District, Wuhan, China, and reported better performance than DNN, CNN, and LSTM models. \citeA{tian2025} investigated PINNs for solving the two-dimensional SWE with terrain topography and rainfall source terms using benchmark cases. \citeA{praveen2024} developed a PINN for real-time flood prediction from rainfall-runoff data.
 
-In this study, a Shallow Water Equation-based Physics-Informed Neural Network will be developed and implemented in Pasig City. The proposed model will be evaluated in terms of its convergence, approximation error, and ability to satisfy physical constraints. Its performance will also be compared with a classical numerical method to determine its effectiveness in solving the Shallow Water Equations for flood modeling.
+Despite these developments, important gaps remain. The framework of \citeA{liu2026} was developed for a single urban area and relied on simulated data, while the cases of \citeA{tian2025} were controlled benchmark problems rather than a specific real-world location. \citeA{praveen2024} used a publicly available dataset, so its real-world performance requires further validation. \citeA{hybridreview2026} also noted that hybrid flood models are evaluated using different datasets, conditions, and metrics, which makes them difficult to compare, and proposed standardized benchmarking against traditional hydrodynamic models. Consequently, the convergence, approximation error, and physical consistency of a SWE-based PINN in Pasig City have not been established.
 
+In this study, a Shallow Water Equation-based Physics-Informed Neural Network will be developed and implemented in a selected area of Pasig City. The proposed model will be evaluated in terms of its convergence, approximation error, and ability to satisfy physical constraints. Its performance will also be compared with a classical numerical method to determine its effectiveness in solving the Shallow Water Equations for flood modeling.
 \section{Statement of the Problem}
 
-Flooding remains a significant concern in urban areas such as Pasig City, where rainfall, terrain elevation, and water flow conditions influence flood behavior. Predicting the movement and depth of floodwater requires a mathematical model capable of representing the physical processes governing water flow. Although classical numerical methods can solve the Shallow Water Equations, their computational requirements may pose challenges. Meanwhile, data-driven approaches may not fully account for the physical laws governing water movement.
+Flooding remains a significant concern in urban areas such as Pasig City, where rainfall, terrain elevation, and water flow conditions influence flood behavior. Predicting the movement and depth of floodwater requires a mathematical model that can represent the physical processes governing water flow. The Shallow Water Equations (SWE) provide such a representation, but solving them with classical numerical methods can be computationally demanding and dependent on detailed input data, particularly in complex urban settings \cite{guo2021,liu2026}. Meanwhile, purely data-driven approaches can be fast but depend heavily on their training data and may not satisfy the physical laws governing water movement \cite{liu2026,hybridreview2026}.
 
-This study aims to develop and evaluate a Shallow Water Equation-based Physics-Informed Neural Network (PINN) for flood modeling in Pasig City. Specifically, it seeks to determine the capability of the proposed model to approximate the solutions of the Shallow Water Equations while satisfying the physical constraints of water flow.
+Physics-Informed Neural Networks (PINNs) combine neural network approximation with governing physical equations \cite{raissi2019}. Previous studies have applied PINNs to urban flood depth prediction \cite{liu2026}, to the two-dimensional SWE with terrain topography and rainfall source terms \cite{tian2025}, and to real-time flood prediction from rainfall-runoff data \cite{praveen2024}. However, these studies were conducted using their own study areas, datasets, and model configurations. They relied on simulated, benchmark, or publicly available data, and none of them applied a SWE-based PINN to Pasig City. Systematic comparisons of PINN convergence and approximation error against classical numerical methods across conditions also remain limited \cite{tian2025,hybridreview2026}. It therefore remains unestablished how a SWE-based PINN performs in Pasig City in terms of its convergence, approximation error, and ability to satisfy the conservation of mass and momentum.
 
-The study will seek to answer the following research question:
+The study will seek to answer the following general research question:
 
 \begin{quote}
 How can a Shallow Water Equation-based Physics-Informed Neural Network be developed and evaluated for predicting flood behavior in Pasig City?
 \end{quote}
+
+Specifically, the study will seek to answer the following questions:
+
+\begin{enumerate}
+    \item How can the Shallow Water Equations be formulated as the governing mathematical model for flood and water flow behavior in Pasig City?
+    \item How can a Physics-Informed Neural Network be developed to incorporate the Shallow Water Equations into its training process?
+    \item What are the convergence behavior and approximation error of the proposed PINN in solving the Shallow Water Equations?
+    \item How does the performance of the PINN compare with that of a classical numerical method when evaluated using appropriate error metrics?
+    \item To what extent does the proposed PINN satisfy the physical constraints of water flow, particularly the conservation of water mass and momentum?
+\end{enumerate}
 
 \section{General and Specific Objectives}
 
@@ -79,107 +91,123 @@ Specifically, this study aims to:
     \label{fig:conceptual_framework}
 \end{figure}
 
-The conceptual framework of the study follows an Input-Process-Output (IPO) model. It illustrates how the input data are processed through a Physics-Informed Neural Network incorporating the Shallow Water Equations to generate predictions of water depth, horizontal water velocity, and flood behavior. The resulting predictions will be evaluated by comparing the PINN with a classical numerical method.
+The conceptual framework of the study follows an Input-Process-Output (IPO) model. It illustrates how the input data are processed through a Physics-Informed Neural Network incorporating the Shallow Water Equations to generate predictions of water depth, water flow, and flood behavior. 
 
 \begin{enumerate}
-    \item \textbf{Input Data:} The input data consist of rainfall data, terrain elevation, initial conditions, and boundary conditions. These inputs provide the environmental and mathematical information required for the flood modeling process.
+    \item \textbf{Input Data:} The input data consist of rainfall data, terrain elevation, drainage network data, initial conditions, and boundary conditions for the selected study area in Pasig City. The drainage network data will provide information needed to incorporate the drainage rate into the governing equations. These inputs provide the environmental, spatial, and mathematical information required for the flood modeling process.
 
-    \item \textbf{Process:} The input data will be processed using a SWE-based Physics-Informed Neural Network. The governing Shallow Water Equations will be incorporated into the model's loss function as physical constraints. The network will be trained to minimize the data error and the residuals of the governing equations while satisfying the specified initial and boundary conditions.
+    \item \textbf{Process:} The input data will be processed using a SWE-based Physics-Informed Neural Network (PINN). The governing Shallow Water Equations, including the drainage rate as a representation of water removal through the drainage system, will be incorporated into the model's loss function as physical constraints. The network will undergo training and optimization by minimizing the data loss and the residuals of the governing equations while satisfying the specified initial and boundary conditions. Once trained, the model will be used to predict flood behavior across the selected study area.
 
-    \item \textbf{Output:} The model will generate predictions of water depth, horizontal water velocity, and flood behavior across the selected study area in Pasig City.
-
-    \item \textbf{Evaluation:} The PINN predictions will be compared with the solutions generated by a classical numerical method. The evaluation will consider convergence, approximation error, and physical consistency, particularly the conservation of mass and momentum.
+    \item \textbf{Output:} The proposed model will generate predictions of water depth and horizontal water velocity, representing the flood behavior across the selected study area in Pasig City. The model will also be evaluated based on its convergence behavior, approximation error, and ability to satisfy the physical constraints represented by the conservation of mass and momentum.
 \end{enumerate}
 
 \section{Significance of the Study}
 
-% Discuss the potential contributions of the study to flood modeling, disaster risk reduction, mathematical modeling, and the application of Physics-Informed Neural Networks. Identify the possible beneficiaries, such as local government units, disaster risk reduction offices, researchers, and future students.
+This study aims to evaluate whether integrating physics-informed principles with neural networks can provide a physically consistent approach to modeling flood depth and water movement in Pasig City. By incorporating the physical constraints of shallow water flow, the research seeks to examine the accuracy, convergence, and physical consistency of the proposed model, and to compare its results with those of a classical numerical method. The model is intended as a research-based computational approach and is not a replacement for official flood forecasting systems. The findings may contribute to disaster risk reduction and management by providing additional information for flood assessment, preparedness, and decision-making, particularly in flood-prone communities. This study will therefore be beneficial to the following:
 
-This study aims to contribute to the development and evaluation of physics-informed computational approaches for flood modeling. By integrating the Shallow Water Equations into a neural network, the research will examine how physical constraints can be incorporated into flood prediction and how the resulting model performs compared with a classical numerical method.
+\subsection{Local Government Units (LGUs)}
 
-\subsection{Local Government Units}
+This study may help local government units (LGUs) improve their disaster preparedness and risk reduction efforts by providing information about potential flooding and its estimated depth. Through the proposed model, LGUs may use flood-depth predictions to better understand possible flooding conditions in their communities. Since flooding often results in the loss of lives and livelihoods, access to additional flood-related information may help LGUs implement preventive measures, prepare their communities, and minimize the potential impacts of flooding.
 
-The findings of the study may provide useful information to local government units, particularly Pasig City, regarding the potential application of physics-informed neural networks in flood modeling. The predicted water depth and velocity may help improve the understanding of flood behavior in selected areas. However, the model is intended as a research-based computational approach and will not replace official flood forecasting systems.
+\subsection{Disaster Risk Reduction and Management (DRRM) Offices}
 
-\subsection{Disaster Risk Reduction and Management Offices}
+This study may help DRRM offices better understand flood behavior, particularly its depth and potential impacts on vulnerable areas. Through the proposed model, they may use flood-depth predictions as supplementary information when developing and improving their Disaster Risk Reduction and Management (DRRM) plans, particularly in terms of preparedness, mitigation, and emergency response. As emphasized by \citeA{rivera2025}, actionable flood risk information and reliable early warning systems are essential in addressing recurrent flash floods in the Philippines. Thus, the findings of this study may support DRRM offices in making informed decisions, preparing appropriate response strategies, and strengthening the resilience of communities against flooding.
 
-The study may contribute to the development of computational approaches that can support flood assessment and disaster risk reduction. The results may provide additional insights into the movement and accumulation of water during flooding, which could be useful in understanding flood-prone areas.
+\subsection{Residents in Flood-Prone Communities}
+
+This study may benefit residents living in flood-prone communities by providing information that could contribute to better awareness and preparedness during flooding events. The predicted flood depth may help identify areas that are more susceptible to flooding and provide residents with an understanding of the potential severity of inundation in their surroundings. Through the information that may be generated by the proposed model, residents may become more aware of possible flood conditions and take appropriate precautionary measures to protect their lives, families, and properties. Furthermore, the findings may encourage greater community awareness and participation in local disaster preparedness efforts.
+
+\subsection{Urban Planners and Engineers}
+
+This study may provide urban planners and engineers with additional information that can support flood assessment and urban development planning. The predicted water depth and horizontal water velocity may help them understand how water accumulates and moves within the selected study area in Pasig City. These findings may serve as supplementary information when identifying areas that require improved drainage systems, flood mitigation measures, or infrastructure development. Furthermore, the study may demonstrate the potential application of physics-informed neural networks in addressing urban flooding through mathematical and computational approaches.
 
 \subsection{Researchers and the Academic Community}
 
-This study may serve as a reference for researchers interested in mathematical modeling, numerical solutions of partial differential equations, and Physics-Informed Neural Networks. The comparison between the PINN and a classical numerical method may contribute to further investigations into the accuracy, convergence, and physical consistency of physics-informed models.
+This study may contribute to the academic community by providing an application of Physics-Informed Neural Networks (PINNs) in solving the Shallow Water Equations for flood modeling. By incorporating physical constraints into the neural network and evaluating its performance against a classical numerical method, the research may provide insights into the convergence, approximation error, and physical consistency of the proposed model. The findings may also contribute to discussions on the application of mathematical modeling, numerical methods, and machine learning in addressing environmental and engineering problems.
 
 \subsection{Future Researchers and Students}
 
-The study may serve as a foundation for future research involving PINNs and the Shallow Water Equations. Future researchers may extend the model by incorporating more detailed terrain data, additional hydrological variables, or more complex representations of urban drainage systems.
+This study may serve as a reference for future researchers and students interested in flood modeling, computational mathematics, and the application of Physics-Informed Neural Networks. The methodology and findings may provide a foundation for further investigations and improvements in physics-informed approaches to solving the Shallow Water Equations. Future studies may explore the integration of additional environmental variables, more detailed representations of urban drainage systems, and other physical factors that influence flooding. Furthermore, the proposed approach may be adapted and evaluated in other flood-prone areas to investigate its applicability under different geographical and environmental conditions.
 
 \section{Scope and Limitations}
 
-% Define the coverage of the study, including the selected Philippine study area, the Shallow Water Equations, the input datasets, and the implementation of the SWE-based PINN.
+This study will focus on the development and evaluation of a Shallow Water Equation-based Physics-Informed Neural Network (PINN) for modeling flood behavior in a selected area of Pasig City, Philippines. Specifically, it will formulate the Shallow Water Equations as the governing mathematical model to represent the conservation of mass and momentum in water flow. The model will consider available rainfall data, terrain elevation, initial conditions, and boundary conditions as the necessary inputs for representing the physical characteristics of the selected study area.
 
-% Discuss the limitations of the research, including data availability, spatial and temporal resolution, computational resources, and assumptions involved in the mathematical model.
+The study will involve the development of a Physics-Informed Neural Network that incorporates the Shallow Water Equations into its training process through a loss function consisting of data-based and physics-based components. The network will be trained to approximate the water depth and horizontal water velocity across the computational domain. The training process will also consider the specified initial and boundary conditions to ensure that the predicted solutions are consistent with the defined mathematical problem.
 
-This study will focus on the development and evaluation of a Shallow Water Equation-based Physics-Informed Neural Network for flood modeling in Pasig City, Philippines. The research will utilize the Shallow Water Equations as the governing mathematical model to represent the conservation of mass and momentum in water flow. The PINN will be developed to predict water depth and horizontal water velocity based on the available rainfall data, terrain elevation, initial conditions, and boundary conditions.
+Furthermore, the study will evaluate the proposed PINN in terms of its convergence behavior and approximation error in solving the Shallow Water Equations. Its numerical performance will be compared with that of a selected classical numerical method under comparable initial conditions, boundary conditions, and simulation settings. Appropriate error metrics will be employed to determine the differences between the solutions produced by the two methods. The study will also assess the physical consistency of the PINN by examining its residuals with respect to the governing equations, particularly those representing the conservation of water mass and momentum.
 
-The study will evaluate the performance of the proposed PINN by comparing its numerical predictions with those obtained from a classical numerical method. The comparison will focus on convergence, approximation error, and physical consistency. Appropriate error metrics will be used to assess the differences between the two methods.
+A Long Short-Term Memory (LSTM) model will also be considered as a supplementary data-driven baseline for flood-depth prediction using the available historical observations. This comparison is treated separately from the comparison with the classical numerical method, and the LSTM is not intended to satisfy the governing equations.
 
-The scope of the study is limited to the selected study area within Pasig City and the available datasets. The accuracy of the model may be affected by the quality, completeness, and spatial and temporal resolution of the rainfall and terrain data. The availability of observed flood depth and water velocity measurements may also limit the extent of model validation.
+However, the study will be limited to the selected study area within Pasig City and the available datasets. The reliability of the model will depend on the quality, completeness, and spatial and temporal resolution of the rainfall and terrain data. Limited availability of observed flood depth and water velocity measurements may also affect the extent to which the predicted results can be validated against actual flood conditions. Consequently, the evaluation of approximation error will primarily depend on the reference solutions generated by the selected classical numerical method, supplemented by available observational data when applicable.
 
-Furthermore, the mathematical model will rely on the assumptions associated with the Shallow Water Equations, including the representation of water flow as a depth-averaged process. The study will not fully represent every physical factor that may influence urban flooding, such as highly detailed drainage network behavior, localized obstructions, or complex interactions between surface water and underground infrastructure. The model's computational performance may also depend on the available hardware and training configuration.
+Moreover, the mathematical formulation will be subject to the assumptions and limitations of the Shallow Water Equations, which represent water flow through depth-averaged quantities. The model may not fully capture complex urban drainage processes, localized obstructions, underground drainage interactions, and other small-scale hydraulic phenomena that may influence flood behavior. Any representation of drainage effects will depend on the availability of the necessary data and the assumptions adopted in the mathematical formulation.
 
-The study will primarily assess the PINN as a mathematical and computational approach to solving the Shallow Water Equations. Therefore, the findings will not necessarily establish the model's readiness for real-time operational flood forecasting or its applicability to all flood-prone areas in the Philippines.
+The comparison between the PINN and the classical numerical method will also be limited to the selected numerical scheme, computational domain, and simulation conditions established in the study. The convergence behavior and approximation error of the PINN may vary depending on its network architecture, training configuration, optimization procedure, and available computational resources.
+
+Finally, this study will primarily examine the mathematical and computational performance of a SWE-based PINN in modeling flood behavior. It will not aim to establish a fully operational real-time flood forecasting or early warning system. Therefore, the findings will be limited to the selected study area and simulation conditions and will not automatically establish the applicability of the proposed model to other flood-prone areas in the Philippines.
 
 \section{Definition of Terms}
 
-% Provide the operational and conceptual definitions of important terms used throughout the study, including:
-
-% Shallow Water Equations (SWE)
-% Physics-Informed Neural Network (PINN)
-% Flood Modeling
-% Water Depth
-% Horizontal Water Velocity
-% Initial Conditions
-% Boundary Conditions
-% Approximation Error
-% Convergence
-% Conservation of Mass
-% Conservation of Momentum
-
-The following terms are defined conceptually and operationally to provide a clearer understanding of the concepts used in this study.
+The following terms are defined conceptually and operationally to provide a clearer understanding of the concepts, variables, and methods used throughout the study.
 
 \begin{itemize}
 
-    \item \textbf{Shallow Water Equations (SWE).}
-    The Shallow Water Equations are a system of partial differential equations derived from the principles of conservation of mass and momentum. In this study, they serve as the governing mathematical model for representing water flow and flood behavior in Pasig City.
-
-    \item \textbf{Physics-Informed Neural Network (PINN).}
-    A Physics-Informed Neural Network is a neural network that incorporates governing physical equations into its training process through a loss function. In this study, the PINN will use the Shallow Water Equations as physical constraints to predict water depth and horizontal water velocity.
-
-    \item \textbf{Flood Modeling.}
-    Flood modeling refers to the mathematical and computational representation of flood behavior. In this study, it involves simulating water movement and estimating water depth and velocity within the selected study area.
-
-    \item \textbf{Water Depth.}
-    Water depth refers to the vertical distance between the ground surface and the water surface. In this study, it is one of the primary variables predicted by the SWE-based PINN.
-
-    \item \textbf{Horizontal Water Velocity.}
-    Horizontal water velocity refers to the rate and direction of water movement along the horizontal plane. In this study, it is represented by the velocity components in the $x$- and $y$-directions.
-
-    \item \textbf{Initial Conditions.}
-    Initial conditions specify the state of the modeled water system at the beginning of the simulation. In this study, they define the initial water depth and velocity values used in solving the Shallow Water Equations.
+    \item \textbf{Approximation Error.}
+    Approximation error refers to the difference between an approximate solution and its corresponding reference or exact solution. In this study, it refers to the difference between the solutions generated by the proposed Physics-Informed Neural Network (PINN) and the reference solutions obtained using a classical numerical method. It will be used to evaluate the accuracy of the proposed model through appropriate error metrics.
 
     \item \textbf{Boundary Conditions.}
-    Boundary conditions describe the behavior of water flow along the boundaries of the computational domain. In this study, they define the constraints applied at the edges of the selected flood modeling area.
+    Boundary conditions specify the behavior or constraints of a mathematical model along the boundaries of its computational domain. In this study, they define the conditions governing water flow at the boundaries of the selected study area in Pasig City and are incorporated into the PINN to ensure that the predicted solutions satisfy the specified physical constraints.
 
-    \item \textbf{Approximation Error.}
-    Approximation error refers to the difference between the solution produced by a computational method and a reference solution. In this study, it will be used to evaluate the accuracy of the PINN in comparison with the classical numerical method.
-
-    \item \textbf{Convergence.}
-    Convergence refers to the tendency of a numerical or computational solution to approach a stable or reference solution as the relevant approximation or training process progresses. In this study, it will be evaluated to examine the behavior of the PINN and the classical numerical method in solving the Shallow Water Equations.
+    \item \textbf{Classical Numerical Method.}
+    A classical numerical method is a computational technique used to obtain approximate solutions to mathematical problems that may not have analytical solutions. In this study, it refers to the selected numerical scheme used to solve the Shallow Water Equations and provide reference solutions for evaluating and comparing the performance of the proposed PINN.
 
     \item \textbf{Conservation of Mass.}
-    Conservation of mass is the physical principle stating that mass is neither created nor destroyed within a system, although it may enter or leave through the system boundaries. In this study, it is represented by the continuity equation of the Shallow Water Equations.
+    Conservation of mass is the physical principle stating that mass cannot be created or destroyed within a closed system, although it may enter or leave through its boundaries. In this study, it is represented by the continuity equation of the Shallow Water Equations, which describes changes in water depth due to water movement, rainfall, and drainage effects.
 
     \item \textbf{Conservation of Momentum.}
-    Conservation of momentum is the physical principle describing how the momentum of water changes due to forces such as gravity, friction, and flow interactions. In this study, it is represented by the momentum equations of the Shallow Water Equations.
+    Conservation of momentum is the physical principle describing changes in the momentum of a moving fluid due to forces acting upon it, such as gravity and friction. In this study, it is represented by the momentum equations of the Shallow Water Equations, which govern the horizontal movement and velocity of water.
+
+    \item \textbf{Convergence.}
+    Convergence refers to the tendency of a numerical or computational solution to approach a stable or reference solution as an approximation or iterative process progresses. In this study, it refers to the behavior of the PINN during training, particularly the reduction and stabilization of its loss function, as well as its ability to approach the reference numerical solution.
+
+    \item \textbf{Drainage Rate.}
+    Drainage rate refers to the rate at which excess surface water is removed from a particular area through a drainage system. In this study, it represents the removal of water through drainage and may be incorporated into the continuity equation of the Shallow Water Equations as a sink term, depending on the availability of drainage data and the assumptions adopted in the mathematical formulation.
+
+    \item \textbf{Flood Modeling.}
+    Flood modeling refers to the mathematical and computational representation of flood processes, including the movement, distribution, and accumulation of water over a particular area. In this study, it involves applying the Shallow Water Equations and a Physics-Informed Neural Network to represent and predict flood behavior in the selected study area of Pasig City.
+
+    \item \textbf{Initial Conditions.}
+    Initial conditions specify the state of a mathematical system at the beginning of a simulation or computational process. In this study, they define the initial water depth and horizontal water velocity within the selected study area and serve as constraints in solving the Shallow Water Equations.
+    \item \textbf{Long Short-Term Memory (LSTM).}
+    A Long Short-Term Memory network is a type of neural network designed to process sequential data by retaining information from previous time steps. In this study, it serves as a supplementary data-driven baseline that predicts flood depth from historical rainfall sequences without incorporating the governing equations.
+
+
+    \item \textbf{Physics-Informed Neural Network (PINN).}
+    A Physics-Informed Neural Network is a neural network that incorporates governing physical laws, commonly expressed as differential equations, into its training process through a loss function. In this study, the PINN incorporates the Shallow Water Equations as physical constraints to approximate water depth and horizontal water velocity in the selected study area of Pasig City.
+
+    \item \textbf{Rainfall Data.}
+    Rainfall data refer to recorded measurements of precipitation over a specific period and geographical location. In this study, they provide information about rainfall conditions that may contribute to surface water accumulation and are used as input data in the mathematical formulation of the flood model.
+
+    \item \textbf{Shallow Water Equations (SWE).}
+    The Shallow Water Equations are a system of partial differential equations derived from the principles of conservation of mass and momentum. They describe the movement of water in depth-averaged flow conditions. In this study, they serve as the governing mathematical model for representing flood behavior and determining water depth and horizontal water velocity in the selected study area.
+
+    \item \textbf{Terrain Elevation.}
+    Terrain elevation refers to the height of the ground surface relative to a specified vertical reference level. In this study, it describes the topographical characteristics of the selected study area and provides information necessary for representing terrain variations in the mathematical model.
+
+    \item \textbf{Water Depth.}
+    Water depth refers to the vertical distance between the ground surface and the water surface at a given location. In this study, it is one of the primary variables predicted by the proposed PINN to represent the extent of water accumulation during flooding.
+
+    \item \textbf{Horizontal Water Velocity.}
+    Horizontal water velocity refers to the speed and direction of water movement along the horizontal plane. In this study, it is represented by the velocity components in the $x$- and $y$-directions, which describe the movement of water across the selected study area.
+
+    \item \textbf{Physics-Based Loss.}
+    Physics-based loss refers to the component of a neural network's loss function that measures violations of the governing physical equations. In this study, it represents the residuals of the Shallow Water Equations and is minimized during PINN training to encourage compliance with the conservation of mass and momentum.
+
+    \item \textbf{Data-Based Loss.}
+    Data-based loss refers to the component of a neural network's loss function that measures the difference between the network's predictions and available reference or observational data. In this study, it measures the discrepancy between the predicted water depth and velocity and the corresponding available data used during model training.
+
+    \item \textbf{Computational Domain.}
+    A computational domain refers to the spatial region in which a mathematical model is formulated and numerically solved. In this study, it represents the selected geographical area in Pasig City where the Shallow Water Equations will be solved and the proposed PINN will generate predictions.
 
 \end{itemize}

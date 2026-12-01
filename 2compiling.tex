@@ -63,7 +63,7 @@ However, a purely data-driven ANN depends heavily on the quality and quantity of
 
 Physics-Informed Neural Networks (PINNs) are neural networks that incorporate governing physical equations into their training process. Rather than relying exclusively on observed data, PINNs use mathematical equations to impose physical constraints on the predicted solutions.
 
-Raissi, Perdikaris, and Karniadakis (2019) introduced a framework in which differential equations are incorporated into neural network loss functions. Through this approach, the network is trained to approximate solutions that are consistent with both available data and the governing physical laws.
+\citeA{raissi2019} introduced a framework in which differential equations are incorporated into neural network loss functions. Through this approach, the network is trained to approximate solutions that are consistent with both available data and the governing physical laws.
 
 A PINN generally consists of a neural network that approximates the solution of a physical system and a loss function that includes the residuals of the governing equations. The residuals measure how closely the predicted values satisfy the mathematical equations.
 
@@ -214,7 +214,7 @@ The proposed input and output variables are represented as
 and
 
 \[
-\mathbf{Y}_{\theta}=(h_{\theta},u_{\theta},v_{\theta}),
+\mathbf{Y}=(\hat{h},\hat{u},\hat{v}),
 \]
 
 where $\theta$ represents the trainable parameters of the neural network.
@@ -224,7 +224,7 @@ The input variables describe the location, time, rainfall, terrain elevation, an
 The network may be expressed as
 
 \[
-\mathbf{Y}_{\theta}
+\mathbf{Y}
 =
 f_{\theta}(x,y,t,R,z,D).
 \]
@@ -234,12 +234,12 @@ The governing equations are incorporated into the training process through their
 The continuity residual may be defined as
 
 \[
-r_c=
-\frac{\partial h_{\theta}}{\partial t}
+r_h=
+\frac{\partial \hat{h}}{\partial t}
 +
-\frac{\partial (h_{\theta}u_{\theta})}{\partial x}
+\frac{\partial (\hat{h}\hat{u})}{\partial x}
 +
-\frac{\partial (h_{\theta}v_{\theta})}{\partial y}
+\frac{\partial (\hat{h}\hat{v})}{\partial y}
 -R+D.
 \]
 
@@ -247,17 +247,17 @@ The momentum residuals may be defined as
 
 \[
 \begin{aligned}
-r_x={}&
-\frac{\partial (h_{\theta}u_{\theta})}{\partial t}
+r_u={}&
+\frac{\partial (\hat{h}\hat{u})}{\partial t}
 +
 \frac{\partial}{\partial x}
-\left(h_{\theta}u_{\theta}^{2}
-+\frac{1}{2}gh_{\theta}^{2}\right)\\
+\left(\hat{h}\hat{u}^{2}
++\frac{1}{2}g\hat{h}^{2}\right)\\
 &+
-\frac{\partial (h_{\theta}u_{\theta}v_{\theta})}{\partial y}
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial y}
 +
-gh_{\theta}\frac{\partial z}{\partial x}
--S_{fx},
+g\hat{h}\frac{\partial z}{\partial x}
+-\hat{S}_{fx},
 \end{aligned}
 \]
 
@@ -265,19 +265,21 @@ and
 
 \[
 \begin{aligned}
-r_y={}&
-\frac{\partial (h_{\theta}v_{\theta})}{\partial t}
+r_v={}&
+\frac{\partial (\hat{h}\hat{v})}{\partial t}
 +
-\frac{\partial (h_{\theta}u_{\theta}v_{\theta})}{\partial x}\\
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial x}\\
 &+
 \frac{\partial}{\partial y}
-\left(h_{\theta}v_{\theta}^{2}
-+\frac{1}{2}gh_{\theta}^{2}\right)
+\left(\hat{h}\hat{v}^{2}
++\frac{1}{2}g\hat{h}^{2}\right)
 +
-gh_{\theta}\frac{\partial z}{\partial y}
--S_{fy}.
+g\hat{h}\frac{\partial z}{\partial y}
+-\hat{S}_{fy}.
 \end{aligned}
 \]
+
+where $\hat{S}_{fx}$ and $\hat{S}_{fy}$ are the friction source terms evaluated with the predicted variables.
 
 The residuals measure the extent to which the network's predictions satisfy the governing equations. Ideally, the residuals approach zero at the sampled points within the computational domain.
 
@@ -290,76 +292,76 @@ The loss function is an essential component of the PINN because it determines ho
 The total loss function may be expressed as
 
 \[
-\mathcal{L}(\theta)
+\mathcal{L}_{\mathrm{total}}
 =
-\mathcal{L}_{data}
+\mathcal{L}_{\mathrm{data}}
 +
-\lambda_{PDE}\mathcal{L}_{PDE}
+\lambda_{\mathrm{PDE}}\mathcal{L}_{\mathrm{PDE}}
 +
-\lambda_{BC}\mathcal{L}_{BC}
+\lambda_{\mathrm{BC}}\mathcal{L}_{\mathrm{BC}}
 +
-\lambda_{IC}\mathcal{L}_{IC},
+\lambda_{\mathrm{IC}}\mathcal{L}_{\mathrm{IC}},
 \]
 
-where $\mathcal{L}_{data}$ is the data loss, $\mathcal{L}_{PDE}$ is the governing-equation residual loss, $\mathcal{L}_{BC}$ is the boundary condition loss, $\mathcal{L}_{IC}$ is the initial condition loss, and the $\lambda$ terms are weighting parameters.
+where $\mathcal{L}_{\mathrm{data}}$ is the data loss, $\mathcal{L}_{\mathrm{PDE}}$ is the governing-equation residual loss, $\mathcal{L}_{\mathrm{BC}}$ is the boundary condition loss, $\mathcal{L}_{\mathrm{IC}}$ is the initial condition loss, and the $\lambda$ terms are weighting parameters.
 
-The data loss measures the difference between the predicted values and the available reference observations. It may be represented using the mean squared error:
+The data loss measures the difference between the predicted flood depth and the available reference flood-depth values. It may be represented using the mean squared error:
 
 \[
-\mathcal{L}_{data}
+\mathcal{L}_{\mathrm{data}}
 =
 \frac{1}{N_d}
 \sum_{i=1}^{N_d}
-\left\|
-\mathbf{Y}_{\theta}^{(i)}
--
-\mathbf{Y}_{ref}^{(i)}
-\right\|^2,
+\left(
+\hat{h}_i-h_i
+\right)^2,
 \]
 
-where $N_d$ is the number of reference data points and $\mathbf{Y}_{ref}$ represents the observed or reference solution.
+where $N_d$ is the number of reference data points, $\hat{h}_i$ is the predicted water depth, and $h_i$ is the corresponding observed or reference value. Reference velocities are generally not available from observations, so the velocity components are constrained through the governing equations rather than through the data loss.
 
 The physics-based loss measures the residuals of the governing equations:
 
 \[
-\mathcal{L}_{PDE}
+\mathcal{L}_{\mathrm{PDE}}
 =
 \frac{1}{N_f}
 \sum_{i=1}^{N_f}
 \left[
-(r_c^{(i)})^2
+(r_h^{(i)})^2
 +
-(r_x^{(i)})^2
+(r_u^{(i)})^2
 +
-(r_y^{(i)})^2
+(r_v^{(i)})^2
 \right],
 \]
 
 where $N_f$ is the number of collocation points sampled within the computational domain.
 
-The boundary condition loss measures the difference between the network predictions and the prescribed boundary values:
+The boundary condition loss measures the difference between the boundary operator applied to the network predictions and the prescribed boundary values:
 
 \[
-\mathcal{L}_{BC}
+\mathcal{L}_{\mathrm{BC}}
 =
-\frac{1}{N_b}
-\sum_{i=1}^{N_b}
+\frac{1}{N_{\mathrm{BC}}}
+\sum_{i=1}^{N_{\mathrm{BC}}}
 \left\|
-\mathbf{Y}_{\theta}^{(i)}
+\mathcal{B}\left[\hat{h},\hat{u},\hat{v}\right]_i
 -
-\mathbf{Y}_{BC}^{(i)}
-\right\|^2.
+g_{\mathrm{BC},i}
+\right\|^2,
 \]
+
+where $\mathcal{B}$ is the boundary operator for the corresponding boundary type (for example, the normal velocity $\hat{u}n_x+\hat{v}n_y$ for a no-flow wall) and $g_{\mathrm{BC}}$ is the prescribed value.
 
 The initial condition loss measures the difference between the predicted and prescribed initial states:
 
 \[
-\mathcal{L}_{IC}
+\mathcal{L}_{\mathrm{IC}}
 =
-\frac{1}{N_i}
-\sum_{i=1}^{N_i}
+\frac{1}{N_{\mathrm{IC}}}
+\sum_{i=1}^{N_{\mathrm{IC}}}
 \left\|
-\mathbf{Y}_{\theta}(x_i,y_i,0)
+\mathbf{Y}(x_i,y_i,0)
 -
 \mathbf{Y}_{IC}^{(i)}
 \right\|^2.
@@ -369,149 +371,148 @@ The weighting parameters determine the relative importance of the individual los
 
 \section{Review of Related Literature}
 
-% This section discusses existing literature, concepts, and theoretical discussions related to flood prediction, hydrodynamic modeling, and the application of machine learning and Physics-Informed Neural Networks.
-
-This section discusses existing literature and theoretical discussions related to flood prediction, hydrodynamic modeling, the Shallow Water Equations, and the application of machine learning and Physics-Informed Neural Networks.
+This section discusses existing literature and theoretical discussions related to flood prediction, hydrodynamic modeling, the Shallow Water Equations, and the application of machine learning, hybrid models, and Physics-Informed Neural Networks.
 
 \subsection{Flood Prediction and Modeling}
-
-% Review the existing approaches used in flood prediction and modeling, including traditional mathematical and computational techniques.
 
 Flood prediction and modeling involve estimating the behavior of floodwater under specified environmental and hydrological conditions. These approaches may be used to estimate water depth, flow velocity, inundation extent, and the temporal development of flooding.
 
 Traditional flood modeling commonly relies on hydrological and hydrodynamic methods. Hydrological models describe the transformation of rainfall into runoff, while hydrodynamic models represent the movement of water through rivers, channels, and surface areas. The selection of a modeling approach depends on the purpose of the study, the available data, and the level of detail required.
 
-Guo, Guan, and Yu (2021) reviewed urban surface water flood modeling approaches and discussed the use of drainage network models, shallow-water-based models, hydrogeomorphic approaches, and other methods. Their review emphasized the importance of considering computational efficiency, model complexity, and data availability when selecting a flood modeling approach.
+\citeA{guo2021} reviewed urban surface water flood modeling approaches and discussed the use of drainage network models, shallow-water-based models, hydro-geomorphic approaches, and other methods. Their review emphasized the importance of considering computational efficiency, model complexity, and data availability when selecting a flood modeling approach.
+
+More recent literature has focused on the trade-off between model realism and speed. \citeA{hybridreview2026} reported that traditional hydrodynamic models are based on physical laws and are therefore realistic and explainable, but can require considerable time and computing power. Machine learning models, in contrast, can be much faster, which is useful for real-time warnings, but depend heavily on data and can be difficult to interpret. The timing issue is practical: \citeA{dikebreach2024} noted that a hydrodynamic simulation of a large area can take 6 to 10 hours, whereas emergency decisions may require predictions within seconds or minutes.
 
 The literature indicates that flood prediction requires a balance between computational efficiency and the ability to represent physical processes. This consideration is relevant to the present study, which investigates the use of a PINN as an alternative computational approach for solving the governing equations of flood flow.
 
 \subsection{Flood Modeling in Urban Areas}
 
-% Discuss the challenges of urban flood modeling, including complex terrain, land use, drainage systems, and surface runoff.
-
 Urban flood modeling presents additional challenges because of the complex characteristics of developed environments. Buildings, roads, drainage networks, and variations in terrain elevation influence the direction and accumulation of water. Impermeable surfaces may also increase surface runoff during rainfall events.
 
-Guo et al. (2021) explained that urban surface water flood models may use simplified or full forms of the Shallow Water Equations. The complexity of the model affects the required input data, computational cost, and the amount of flood information that can be represented.
+\citeA{guo2021} explained that urban surface water flood models may use simplified or full forms of the Shallow Water Equations. The complexity of the model affects the required input data, computational cost, and the amount of flood information that can be represented.
 
-Urban flood models may also consider the interaction between surface water and underground drainage systems. However, detailed representations of drainage networks require information about pipes, inlets, outlets, and other infrastructure. The availability of these data may affect the complexity and reliability of the model.
+Urban flood models may also consider the interaction between surface water and underground drainage systems. However, detailed representations of drainage networks require information about pipes, inlets, outlets, and other infrastructure. The availability of these data may affect the complexity and reliability of the model. In the study of \citeA{liu2026}, which coupled a stormwater drainage model with a surface-flow model, elevation-related features and drainage features such as manholes were among the most influential variables explaining predicted flood depth. This supports the consideration of terrain and drainage in urban flood modeling, while also showing that such studies depend on high-quality spatial data.
 
 For the present study, urban flood modeling will focus on the selected area of Pasig City. Terrain elevation and rainfall will be considered as important inputs. Drainage may be represented through a simplified removal term, subject to the availability of suitable data. The study will not attempt to fully simulate every component of the underground drainage infrastructure.
 
 \subsection{Shallow Water Equation Applications}
 
-% Review the applications of the Shallow Water Equations in simulating water movement, flood propagation, and water depth distribution.
-
 The Shallow Water Equations are widely applied in flood modeling because they describe the conservation of mass and momentum in depth-averaged water flow. They can be used to estimate the movement and distribution of water over terrain.
 
 SWE-based models may be implemented using different numerical methods, including finite difference, finite volume, and finite element approaches. These methods approximate the governing equations using discrete computational representations.
 
-Guo et al. (2021) discussed the application of shallow-water-based models to urban surface flooding and noted their ability to provide spatially distributed information about floodwater depth and velocity. The review also highlighted that the computational cost and data requirements of such models may increase when detailed urban features are considered.
+\citeA{guo2021} discussed the application of shallow-water-based models to urban surface flooding and noted their ability to provide spatially distributed information about floodwater depth and velocity. The review also highlighted that the computational cost and data requirements of such models may increase when detailed urban features are considered.
+
+The mathematical form in which the SWE are written can also matter when they are solved with neural networks. \citeA{tian2025} compared the conservation form, the primitive variables form, and a variable-conservation form of the two-dimensional SWE in a PINN setting and found that the choice of formulation influenced optimization and approximation accuracy.
 
 The SWE are relevant to the present study because they provide the physical basis for the proposed PINN. By incorporating the equations into the neural network loss function, the model will be trained to approximate flood behavior while considering the governing principles of water flow.
 
 \subsection{Physics-Informed Neural Networks in Hydrology}
 
-% Discuss the use of PINNs in hydrological modeling, particularly their ability to incorporate physical constraints into data-driven prediction models.
+Physics-Informed Neural Networks have been investigated as a computational approach for solving differential equations and incorporating physical knowledge into machine learning models. \citeA{raissi2019} introduced a framework for forward problems, in which the solution of a known partial differential equation is approximated, and inverse problems, in which unknown parameters or terms of the equation are inferred from data. In their continuous-time formulation, a neural network approximates the solution, automatic differentiation computes the required derivatives, and the network is trained on a loss that combines data, initial condition, boundary condition, and equation-residual terms. They also proposed a discrete-time formulation that incorporates implicit Runge-Kutta schemes.
 
-Physics-Informed Neural Networks have been investigated as a computational approach for solving differential equations and incorporating physical knowledge into machine learning models. The framework introduced by Raissi et al. (2019) combines neural network approximation with governing differential equations through a composite loss function.
+In flood-related applications, PINNs can be used to represent processes governed by mathematical equations, such as water flow and rainfall-driven runoff. \citeA{hybridreview2026} found that hybridization of flood models can occur at the input, the model structure, or the processing and output stages, and that PINNs, which modify the model structure by embedding physical laws, are especially promising because they may yield more physically realistic and generalizable predictions.
 
-In hydrological applications, PINNs may be used to represent processes governed by mathematical equations, such as water flow, groundwater movement, and rainfall-related processes. Their ability to combine physical constraints and available observations makes them relevant to problems in which data may be limited or incomplete.
-
-However, the use of PINNs in hydrological modeling also presents challenges. The optimization process may be affected by the nonlinear behavior of the governing equations, differences in the scales of loss components, and the distribution of training points. Therefore, the performance of a PINN depends not only on the physical equations but also on its architecture, training configuration, and evaluation process.
+However, the use of PINNs also presents challenges. \citeA{raissi2019} showed that performance can depend on the network architecture, training strategy, placement of collocation points, and weighting of the loss components, and that the method can become computationally expensive for large domains. \citeA{tian2025} likewise reported issues of training instability, loss imbalance, and sensitivity to the equation formulation in shallow water problems. Therefore, the performance of a PINN depends not only on the physical equations but also on its architecture, training configuration, and evaluation process.
 
 The present study applies this framework to the two-dimensional Shallow Water Equations. The governing equations will be incorporated into the PINN loss function to constrain the predicted water depth and horizontal velocity.
 
 \subsection{Machine Learning for Flood Prediction}
 
-% Review machine learning approaches used in flood prediction, including artificial neural networks and other data-driven methods. Discuss their strengths and limitations.
+Machine learning approaches have been used in flood prediction to identify relationships between rainfall, water levels, and flood-related variables. Artificial Neural Networks (ANNs) and Long Short-Term Memory (LSTM) networks are examples of approaches that can learn patterns from historical or simulated data.
 
-Machine learning approaches have been used in flood prediction to identify relationships between rainfall, water levels, and flood-related variables. Artificial Neural Networks and Long Short-Term Memory (LSTM) networks are examples of approaches that can learn patterns from historical or simulated data.
+LSTM networks are designed to process sequential information \cite{lstmreview2020}. Their structure allows them to retain information from previous time steps, making them suitable for tasks involving rainfall sequences, water-level records, and time-dependent flood behavior. \citeA{dikebreach2024} applied an LSTM to predict flood inundation after a dike breach. The network took the discharge through the breach as input and predicted water depth over a grid of 34,629 cells, using 73 scenarios generated by a hydrodynamic model. On unseen scenarios, the model matched the hydrodynamic results closely and ran in a fraction of a second, compared with 6 to 10 hours for the hydrodynamic model. The authors, however, noted that the model depended on simulation data, was location-specific, required many simulations, did not enforce physical laws explicitly, and performed poorly immediately after the onset of flooding.
 
-LSTM networks are designed to process sequential information. Their structure allows them to learn temporal relationships in data, making them suitable for tasks involving rainfall sequences, water-level records, and time-dependent flood behavior.
+Data-driven approaches may provide efficient predictions when sufficient training data are available. However, their predictions depend on the patterns learned from the training data, and they do not automatically satisfy the governing equations of water flow unless physical constraints are explicitly incorporated \cite{liu2026,hybridreview2026}.
 
-Data-driven approaches may provide efficient predictions when sufficient training data are available. However, their predictions depend on the patterns learned from the training data. They do not automatically satisfy the governing equations of water flow unless physical constraints are explicitly incorporated.
-
-PINNs differ from purely data-driven models because they include physical equations as part of the training objective. This distinction is important in the present study, where the proposed model will be evaluated based on both approximation error and physical consistency.
+PINNs differ from purely data-driven models because they include physical equations as part of the training objective. For example, \citeA{praveen2024} reported that a PINN for real-time flood prediction outperformed ANN and LSTM models, while \citeA{liu2026} reported that a SWE-based PINN outperformed DNN, CNN, and LSTM models. This distinction is important in the present study, where the model will be evaluated based on both approximation error and physical consistency.
 
 A classical numerical method will be used as the primary comparison method for assessing the PINN's approximation of the Shallow Water Equations. If an LSTM model is included as an additional baseline, its prediction accuracy may be evaluated using the same reference dataset and error metrics. The LSTM comparison will be treated as a separate data-driven evaluation.
 
 \subsection{Flood Risk in Pasig City and Metro Manila}
 
-% Discuss the flood-related conditions and challenges in Pasig City and Metro Manila. Include relevant information about rainfall, river systems, urban development, and flood susceptibility.
-
 Metro Manila is a highly urbanized region where flood behavior may be influenced by rainfall, river systems, terrain, and urban infrastructure. Flood modeling in the region requires consideration of both the hydrological conditions and the characteristics of the built environment.
+% TODO: add a citation for the statement above (government or published source).
 
-The Marikina-Pasig River Basin has been the subject of flood modeling research. A study published in the Journal of Hydrology: Regional Studies in 2022 developed an integrated multiscale rainfall-runoff and inundation model for an extreme rainfall event in the Marikina-Pasig River Basin. The study examined floodwater accumulation, depth, and flow source, demonstrating the relevance of integrated modeling approaches in the Philippine setting.
+The Marikina-Pasig River Basin has been the subject of flood modeling research. \citeA{dasallas2022} developed an integrated multiscale rainfall-runoff and inundation model for an extreme rainfall event in the basin. The model used the two-dimensional shallow-water equations with finite volume schemes of second-order accuracy in space and time to incorporate runoff into the flood inundation. The authors attributed the severe inundation to a combination of fluvial and pluvial flooding, made worse by the flat, low-lying terrain of the area.
 
-The study provides regional context for the present research because Pasig City is located within the broader Metro Manila urban environment associated with the Pasig River system. However, the results of a basin-level study cannot automatically be applied to every location within Pasig City. Local terrain, rainfall conditions, and available flood observations must be considered.
+This study provides regional context for the present research because Pasig City lies within the Metro Manila urban environment associated with the Pasig River system, and because it shows that finite volume solutions of the two-dimensional Shallow Water Equations have been applied to flooding in this setting. However, the results of a basin-level study cannot automatically be applied to every location within Pasig City. Local terrain, rainfall conditions, and available flood observations must be considered.
 
 The present study will focus on the development and evaluation of a SWE-based PINN within a selected study area in Pasig City. Its findings will be limited to the modeled area and the datasets used in the implementation.
 
-\section{Review of Related Studies}
+\subsection{Emerging Computational Approaches for Flood Prediction}
 
-% This section presents previous research studies that are directly related to the proposed research. Focus on the methods, datasets, results, and findings of each study.
+Beyond classical numerical and machine learning methods, other computational paradigms have been proposed for climate and flood problems. \citeA{quantumclimate} reviewed the potential of quantum computing for climate resilience and sustainability, discussing quantum optimization, quantum machine learning, and quantum simulation, including techniques such as the Quantum Approximate Optimization Algorithm, quantum annealing, quantum support vector machines, and quantum convolutional neural networks. They identified flood and disaster prediction as possible applications.
+
+The authors also noted that most of these applications remain at an early stage. Current quantum hardware is limited by noise, scalability, and the number of available qubits, so hybrid quantum-classical approaches are currently more practical. The review also did not develop or test a specific model on a climate dataset, and few studies compare quantum approaches with strong classical and physics-informed models.
+
+This literature is outside the scope of the present study, which uses classical computation. It is included to show that research on computational approaches for flood prediction is still developing and that physics-informed and hybrid methods such as PINNs are among the practical options currently available.
+\section{Review of Related Studies}
 
 This section presents previous research studies directly related to the proposed study. The discussion focuses on the methods, governing equations, datasets, findings, and limitations of the selected studies.
 
 \subsection{SWE-Based Flood Prediction Studies}
 
-% Review previous studies that used the Shallow Water Equations for flood simulation and prediction. Discuss their numerical methods, model performance, and findings.
-
 SWE-based flood prediction studies commonly use numerical methods to solve the governing equations of water flow. These methods include finite difference, finite volume, and finite element approaches. They are used to approximate water depth and velocity over a computational domain.
 
-Guo et al. (2021) conducted a comprehensive review of urban surface water flood modeling approaches. Their study discussed the application of full and simplified Shallow Water Equations in urban flood simulation. It also identified computational efficiency, model complexity, and the availability of high-quality input data as important challenges in urban flood modeling.
+\citeA{guo2021} conducted a comprehensive review of urban surface water flood modeling approaches. Their study discussed the application of full and simplified Shallow Water Equations in urban flood simulation. It also identified computational efficiency, model complexity, and the availability of high-quality input data as important challenges in urban flood modeling.
 
 The review provides a foundation for the present study because it establishes the relevance of SWE-based approaches in representing urban surface water flooding. However, the review primarily examines existing modeling approaches rather than developing a PINN specifically for Pasig City.
 
-The present study builds on the use of SWE as the governing mathematical model and investigates whether a neural network can approximate its solutions while maintaining physical consistency.
+The present study builds on the use of the SWE as the governing mathematical model and investigates whether a neural network can approximate its solutions while maintaining physical consistency.
 
 \subsection{PINN-Based Flood Prediction Studies}
 
-% Present research studies that implemented Physics-Informed Neural Networks for flood prediction. Discuss their model architectures, governing equations, training methods, and evaluation metrics.
+\citeA{liu2026} developed a Shallow Water Equation-based PINN (SWEPINN) for urban flood depth prediction that integrates data-driven information with physical constraints. The study was conducted in Hongshan District, Wuhan, China. A coupled stormwater drainage and surface-flow simulation covering 50 rainstorm scenarios was used to construct the dataset. Nine spatial features and fourteen rainfall features were selected using geographic detectors and backward selection, the model was trained to predict maximum flood depth, hyperparameters were tuned using Bayesian optimization, and SHAP analysis was used to interpret feature contributions. The SWEPINN outperformed DNN, CNN, and LSTM models, achieving an $R^2$ of 0.952, a mean absolute error of 0.068, and a mean squared error of 0.013. Elevation and manhole features were among the most influential.
 
-Liu et al. (2026) developed a PINN framework for urban flood depth prediction that integrates data-driven information with physical constraints. The study used the Shallow Water Equations to incorporate physical principles into the neural network and examined the use of feature selection to improve the efficiency of urban waterlogging prediction.
+The study is particularly relevant to the present research because it directly applies a SWE-based PINN to urban flood depth prediction. However, it was developed and evaluated for a single urban area, relied on simulated rather than observed flood data, and required high-quality, location-specific spatial data. Differences in terrain, rainfall patterns, drainage infrastructure, and available observations may affect how its configuration transfers to Pasig City. The study also compared the SWEPINN with other machine learning models rather than analyzing its convergence and error against a classical numerical solver of the SWE.
 
-The study is particularly relevant to the present research because it directly applies PINNs to urban flood depth prediction. It demonstrates the use of physical constraints within a neural network framework and highlights the potential of combining data-driven information with governing equations.
+\citeA{praveen2024} developed a PINN for real-time flood prediction using rainfall-runoff data. A Kaggle dataset of 50,000 rows and 21 columns was cleaned, split, and normalized, and features were selected using principal component analysis and a multi-feature algorithm. The PINN was trained using both data and physical constraints and was compared with ANN and LSTM models. It achieved an accuracy of 93.49\%, a root mean square error of 0.3140, and a mean absolute error of 0.2169, outperformed both baselines, and could predict flood conditions with a lead time of at least one hour.
 
-However, the study was conducted in Hongshan District, Wuhan, China. Its findings and model configuration may not directly represent the conditions of Pasig City. Differences in terrain, rainfall patterns, drainage infrastructure, and available observations may affect model performance.
+The study shows the potential of physics-informed models for real-time flood prediction. However, because it relied on a publicly available dataset, its real-world performance requires further validation, and testing across locations and extreme flood events was limited.
 
 The present study will investigate the application of a SWE-based PINN to a selected area of Pasig City. It will focus on the convergence and approximation error of the model and its ability to satisfy the conservation laws of water flow. The PINN will also be compared with a classical numerical method using an appropriate reference solution.
 
 \subsection{PINN Applications in Hydrodynamics}
 
-% Review studies that applied PINNs to hydrodynamic problems, particularly those involving fluid flow, water movement, and conservation laws.
+\citeA{tian2025} investigated the use of PINNs for solving the two-dimensional Shallow Water Equations with terrain topography and rainfall source terms. The PINN takes the spatial and temporal coordinates as inputs and predicts water depth and the two horizontal velocity components, with the governing equations, initial conditions, and boundary conditions included in the loss function. The researchers compared three equation formulations (conservation, primitive variables, and variable-conservation forms), imposed non-negative depth and dry-wet conditions, and tested an additional energy or entropy condition. To improve training, they used a dimensional transformation and neuron-wise local adaptive activation functions.
 
-Tian et al. (2025) investigated the use of Physics-Informed Neural Networks for solving the two-dimensional Shallow Water Equations with terrain topography and rainfall source terms. Their study examined different equation formulations and techniques for improving PINN performance.
+The PINN was evaluated on eleven cases: static water over different terrains, rainfall over flat and complex terrain, pseudo-two-dimensional and circular dam-break problems, tidal flow over uneven terrain, and tidal flow combined with rainfall. Results were compared with exact solutions or with classical schemes, namely the HLL scheme and an entropy-stable scheme, using mean absolute error and root mean square error. For the static terrain cases, errors were approximately in the range of $10^{-4}$ to $10^{-5}$. The variable-conservation form generally performed better than the primitive variables form. In the pseudo-two-dimensional dam-break case, the PINN solution was closer to the exact solution than the first-order HLL solution used in that comparison, although the authors emphasized that this does not show that PINNs are generally superior to classical methods. In the rainfall cases, errors did not necessarily accumulate over time as they can in time-stepping schemes, but they were larger at higher rainfall intensities. The additional entropy condition did not consistently improve results, caused excessive smoothing in the dam-break case, and could lead to training instability.
 
-The researchers evaluated PINNs through a series of static and dynamic flow cases involving terrain and rainfall. Their findings indicated that the formulation of the governing equations can influence the performance of the PINN. The study also discussed challenges related to training convergence and the approximation of shallow water flow.
+This study is directly relevant to the present research because it investigates the same governing mathematical system and compares a PINN with classical numerical solutions. It provides a basis for incorporating terrain and rainfall into the proposed PINN framework.
 
-This study is directly relevant to the present research because it investigates the same governing mathematical system. It provides a basis for incorporating terrain and rainfall into the proposed PINN framework.
+However, the cases considered by \citeA{tian2025} were controlled benchmark and synthetic cases designed to evaluate the mathematical capability of PINNs to solve the SWE. The study does not establish the performance of a model implemented in a real-world location such as Pasig City, and a more systematic comparison of convergence, approximation error, efficiency, and stability with classical methods across a wider range of conditions remains open. The present research will extend the investigation to a selected urban study area using the available local data.
 
-However, the cases considered by Tian et al. (2025) were designed for evaluating the mathematical capability of PINNs to solve the SWE. Their study does not establish the performance of a model implemented in Pasig City. The present research will extend the investigation to a selected urban study area using the available local data.
+The foundational work of \citeA{raissi2019} applied the PINN framework to problems including the Navier-Stokes, nonlinear Schr\"odinger, Allen-Cahn, and Korteweg-de Vries equations. Their results showed that PINNs could solve these nonlinear equations with relatively limited labeled data and could identify unknown parameters in inverse problems. They did not, however, provide a complete theoretical explanation of why training converges to accurate solutions, nor guarantees on convergence, stability, or error bounds. This leaves room for studies, such as the present one, that evaluate convergence and approximation error for a specific application.
+
+\subsection{Data-Driven and Hybrid Flood Prediction Studies}
+
+\citeA{dikebreach2024} developed an LSTM neural network to predict flood inundation after a dike breach. Because historical flood data for the study area were insufficient, 73 scenarios were generated using a one-dimensional and two-dimensional hydrodynamic model and divided into 43 training, 15 validation, and 15 testing scenarios. Hyperparameters were selected using Bayesian optimization over 50 combinations, with a best configuration of 928 LSTM neurons, a dropout of 0.25, and a learning rate of 0.001. On the unseen test scenarios, the model achieved a mean absolute error of 0.045 m (about 3\% of the mean depth of 1.49 m), a root mean square error of 0.13 m, and a critical success index of 94\% for flood extent. It required about 0.1 to 0.3 seconds per prediction compared with 6 to 10 hours for the hydrodynamic model. Its limitations were its dependence on simulated data, its location-specific nature, its need for many simulations, the absence of explicit physical constraints, and weak performance immediately after the breach.
+
+This study illustrates the efficiency of data-driven models and the limitation that motivates PINNs: without explicit physics, a model learns patterns from data, including any errors in the simulations used to train it.
+
+\citeA{hybridreview2026} conducted a systematic review of hybrid flood inundation models. They searched Scopus and Web of Science, screened the results using defined criteria, and reviewed the selected journal articles, conference papers, reviews, and a book chapter in full. They found that hybrid models aim to combine the realism of hydrodynamic models with the speed of machine learning, and that PINNs are especially promising. They also found no consistent way of comparing hybrid flood models because studies use different datasets, scenarios, and evaluation metrics. Hybrid models still face data dependency, limited generalization to new situations, complexity, retraining requirements, and black-box behavior. The authors proposed a standardized benchmarking framework in which hybrid, hydrodynamic, and standalone machine learning models are tested under the same data, conditions, computational resources, and evaluation measures.
+
+This review supports the design of the present study, which compares the PINN with a classical numerical method using the same reference solution and error metrics.
 
 \subsection{Flood Prediction Studies in the Philippines}
 
-% Present previous research conducted in the Philippines concerning flood prediction, flood modeling, and flood risk assessment. Discuss the methodologies and findings relevant to the selected study area.
-
 Flood prediction studies in the Philippines have investigated rainfall-runoff modeling, flood inundation simulation, and the application of hydrodynamic models to river basins and urban environments.
 
-A study published in the Journal of Hydrology: Regional Studies in 2022 developed an integrated multiscale rainfall-runoff and inundation model for an extreme rainfall event in the Marikina-Pasig River Basin. The model was designed to simulate floodwater accumulation, depth, and flow source using variable grid sizes.
+\citeA{dasallas2022} developed an integrated multiscale rainfall-runoff and inundation model and applied it to an extreme rainfall event in the Marikina-Pasig River Basin. The model solved the two-dimensional shallow-water equations using finite volume schemes with second-order space-time accuracy, so that runoff was incorporated automatically into the flood inundation. The study concluded that the severe flooding resulted from combined fluvial and pluvial flooding, aggravated by the flat and low-lying elevation of the area.
 
-The study is relevant because it demonstrates the application of computational flood modeling within a Philippine river basin. It also provides a regional reference for the present research, which focuses on flood modeling in Pasig City.
+The study is relevant because it demonstrates the application of a computational flood model based on the shallow-water equations within a Philippine river basin, and it provides a regional reference for the present research, which focuses on flood modeling in Pasig City. It also supports the use of a finite volume method as the classical numerical method for comparison.
 
-Nevertheless, the study used a different modeling framework from the proposed SWE-based PINN. It did not specifically investigate the convergence, approximation error, and physical residuals of a PINN implemented in Pasig City. This difference supports the need to evaluate the proposed approach within the selected study area.
-
+Nevertheless, the study used a numerical hydrodynamic framework and did not involve a PINN. It did not investigate the convergence, approximation error, and physical residuals of a PINN implemented in Pasig City. This difference supports the need to evaluate the proposed approach within the selected study area.
 \section{Synthesis of Literature}
+the reviewed lite
+% Summarize the common findings, approaches, and limitations identified in rature and studies. Discuss the similarities and differences between traditional hydrodynamic models, machine learning approaches, and Physics-Informed Neural Networks.
 
-% Summarize the common findings, approaches, and limitations identified in the reviewed literature and studies. Discuss the similarities and differences between traditional hydrodynamic models, machine learning approaches, and Physics-Informed Neural Networks.
+The reviewed literature establishes that flood prediction requires the representation of physical processes that govern the movement and accumulation of water. Traditional hydrodynamic models use mathematical equations and numerical methods to simulate water flow, and among these the Shallow Water Equations are widely used because they describe the conservation of mass and momentum in depth-averaged flow \cite{guo2021}. Such models can be accurate, but they are computationally slow and data-intensive \cite{liu2026}, with simulations of large areas taking hours \cite{dikebreach2024}.
 
-The reviewed literature establishes that flood prediction requires the representation of physical processes that govern the movement and accumulation of water. Traditional hydrodynamic models use mathematical equations and numerical methods to simulate water flow. Among these, the Shallow Water Equations are widely used because they describe the conservation of mass and momentum in depth-averaged water flow.
+Data-driven approaches, including ANN, CNN, and LSTM models, provide a fast alternative for estimating flood-related variables. However, they depend heavily on their training data, can behave as black boxes, and do not automatically satisfy the physical laws governing water flow \cite{dikebreach2024,hybridreview2026}. The review of \citeA{hybridreview2026} shows that hybrid models, which combine physical and data-driven components, aim to retain the strengths of both, and that PINNs are an especially promising form of hybridization.
 
-The literature also shows that urban flood modeling presents challenges related to complex terrain, drainage systems, input data availability, and computational efficiency. These challenges are particularly relevant when modeling flood behavior in highly developed areas.
-
-Artificial Neural Networks and other machine learning approaches provide an alternative means of estimating flood-related variables from data. However, purely data-driven models may not automatically satisfy the physical laws governing water flow. Physics-Informed Neural Networks address this limitation by incorporating governing equations into the training process.
-
-Previous studies by Raissi et al. (2019), Liu et al. (2026), and Tian et al. (2025) establish the theoretical and computational basis for using PINNs to solve differential equations and model flood behavior. Meanwhile, the Marikina-Pasig River Basin study provides a regional reference for flood modeling in the Philippines.
+The PINN studies reviewed share a common idea: governing equations are embedded in the training objective. \citeA{raissi2019} established the framework and showed that PINNs can solve nonlinear differential equations with limited labeled data, while noting that performance depends on architecture, collocation points, and loss weighting. \citeA{tian2025} applied it to the two-dimensional Shallow Water Equations with terrain and rainfall, and found that the equation formulation affects accuracy and that training can be unstable. \citeA{liu2026} applied a SWE-based PINN to urban flood depth prediction and \citeA{praveen2024} to real-time flood prediction, and both reported better performance than data-driven baselines. The studies differ in their data: benchmark cases \cite{tian2025}, simulated scenarios for a single district \cite{liu2026}, and a public dataset \cite{praveen2024}. Meanwhile, the Marikina-Pasig River Basin study \cite{dasallas2022} provides a regional reference for shallow-water flood modeling in the Philippines.
 
 Despite these contributions, the performance of a SWE-based PINN depends on the study area, available data, governing equation formulation, training process, and evaluation method. Therefore, the present study will develop and evaluate a PINN for a selected area of Pasig City and compare its predictions with a classical numerical method.
 
@@ -519,15 +520,15 @@ Despite these contributions, the performance of a SWE-based PINN depends on the 
 
 % Identify the limitations and unresolved issues in previous research. Explain the need for further investigation into the convergence, approximation error, and physical consistency of SWE-based Physics-Informed Neural Networks for flood modeling.
 
-Existing studies have demonstrated the use of the Shallow Water Equations in flood modeling and the potential of Physics-Informed Neural Networks in solving nonlinear partial differential equations. Liu et al. (2026) investigated a PINN framework for urban flood depth prediction, while Tian et al. (2025) examined the use of PINNs for solving the two-dimensional SWE with terrain topography and rainfall source terms.
+Existing studies have demonstrated the use of the Shallow Water Equations in flood modeling and the potential of Physics-Informed Neural Networks in solving nonlinear partial differential equations and predicting floods. \citeA{liu2026} investigated a SWE-based PINN framework for urban flood depth prediction, \citeA{tian2025} examined the use of PINNs for solving the two-dimensional SWE with terrain topography and rainfall source terms, and \citeA{praveen2024} developed a PINN for real-time flood prediction.
 
-However, the results of these studies were obtained using their respective study areas, datasets, and model configurations. Their findings cannot automatically establish the performance of a SWE-based PINN when implemented in Pasig City.
+However, these studies have limitations that leave gaps for the present research. \citeA{liu2026} developed and evaluated their framework for a single urban area using simulated data, and compared the PINN with other machine learning models rather than with a classical solver of the SWE. \citeA{tian2025} used controlled benchmark and synthetic cases, and noted that a more systematic comparison of convergence, error, and stability against classical methods is still needed. \citeA{praveen2024} relied on a publicly available dataset, so real-world performance requires further validation. In addition, \citeA{hybridreview2026} found that hybrid flood models are evaluated using different datasets, scenarios, and metrics, which makes them difficult to compare, and called for standardized benchmarking against hydrodynamic models. Finally, \citeA{raissi2019} did not provide theoretical guarantees on the convergence, stability, or error of PINNs. None of these studies applied a SWE-based PINN to Pasig City.
 
-The present study addresses this gap by developing and evaluating a SWE-based PINN for flood modeling in a selected area of Pasig City. It will examine the model's convergence, approximation error, and physical consistency, particularly its ability to satisfy the conservation of mass and momentum.
+The present study addresses these gaps by developing and evaluating a SWE-based PINN for flood modeling in a selected area of Pasig City. It will examine the model's convergence, approximation error, and physical consistency, particularly its ability to satisfy the conservation of mass and momentum.
 
-The study will also compare the PINN with a classical numerical method using appropriate error metrics. This comparison will provide an assessment of how closely the PINN approximates the reference solution and whether its predictions satisfy the governing equations.
+The study will also compare the PINN with a classical numerical method under the same conditions and error metrics, consistent with the benchmarking approach proposed by \citeA{hybridreview2026}. This comparison will provide an assessment of how closely the PINN approximates the reference solution and whether its predictions satisfy the governing equations.
 
-The research gap is therefore centered on the evaluation of the proposed SWE-based PINN within the selected Pasig City study area, particularly in terms of convergence, approximation error, and physical constraint satisfaction.
+The research gap is therefore centered on the evaluation of the proposed SWE-based PINN within the selected Pasig City study area, particularly in terms of convergence, approximation error, and physical constraint satisfaction relative to a classical numerical method.
 
 \section{Relevance to the Present Study}
 
@@ -535,13 +536,13 @@ The research gap is therefore centered on the evaluation of the proposed SWE-bas
 
 The reviewed literature and studies provide the mathematical, computational, and scientific foundation for the present research.
 
-The Shallow Water Equations provide the governing mathematical model for describing water depth and horizontal velocity. The principles of conservation of mass and momentum establish the physical constraints that the proposed PINN must satisfy.
+The Shallow Water Equations provide the governing mathematical model for describing water depth and horizontal velocity \cite{guo2021}. The principles of conservation of mass and momentum establish the physical constraints that the proposed PINN must satisfy.
 
-The work of Raissi et al. (2019) provides the theoretical foundation for incorporating differential equations into neural network training. The study of Liu et al. (2026) provides a direct reference for applying PINNs to urban flood depth prediction. Meanwhile, Tian et al. (2025) provides a relevant mathematical and computational reference for solving the two-dimensional SWE with terrain topography and rainfall source terms.
+The work of \citeA{raissi2019} provides the theoretical foundation for incorporating differential equations into neural network training. The study of \citeA{liu2026} provides a direct reference for applying a SWE-based PINN to urban flood depth prediction, and \citeA{praveen2024} demonstrates a PINN for real-time flood prediction. \citeA{tian2025} provides a relevant mathematical and computational reference for solving the two-dimensional SWE with terrain topography and rainfall source terms, including techniques for improving training, and uses a classical scheme as a benchmark. The review of \citeA{hybridreview2026} supports the design of a comparison under common data, conditions, and metrics, while the LSTM study of \citeA{dikebreach2024} informs the supplementary data-driven baseline. The study of \citeA{dasallas2022} supports the use of a finite volume method for the classical comparison.
 
 The reviewed urban flood modeling literature also establishes the importance of considering terrain, rainfall, drainage representation, and data availability. These considerations will guide the selection and preparation of the input data for the Pasig City implementation.
 
-The present study will use these foundations to develop a PINN that predicts water depth and horizontal velocity. Its performance will be evaluated through convergence, approximation error, and physical consistency, and compared with a classical numerical method. Through this evaluation, the study aims to examine the applicability of a physics-informed computational approach to flood modeling in the selected study area.
+The present study will use these foundations to develop a PINN that predicts water depth and horizontal velocity. Its performance will be evaluated through convergence, approximation error, and physical consistency, and compared with a classical numerical method and, as a supplementary baseline, an LSTM model. Through this evaluation, the study aims to examine the applicability of a physics-informed computational approach to flood modeling in the selected study area.
 
 \section{Chapter Summary}
 
@@ -551,6 +552,6 @@ This chapter presented the fundamental concepts, mathematical theories, related 
 
 The discussion introduced flooding, hydrodynamic modeling, artificial neural networks, and Physics-Informed Neural Networks. It also presented the Shallow Water Equations, including the principles of conservation of mass and momentum, and explained how the governing equations can be incorporated into the PINN loss function.
 
-The reviewed literature and studies established the relevance of SWE-based flood modeling and the use of PINNs in solving differential equations. They also identified challenges associated with urban flood modeling, including data availability, computational requirements, and the complexity of representing physical processes.
+The reviewed literature and studies established the relevance of SWE-based flood modeling and the use of PINNs in solving differential equations and predicting floods. They also showed the trade-off between physics-based and data-driven models, and the role of hybrid approaches such as PINNs in combining them. Challenges associated with urban flood modeling were identified, including data availability, computational requirements, and the complexity of representing physical processes.
 
 The research gap identified in this chapter concerns the development and evaluation of a SWE-based PINN for a selected area of Pasig City, particularly in terms of convergence, approximation error, and physical constraint satisfaction. These concepts and findings provide the foundation for the research methodology, model development, and evaluation procedures presented in the succeeding chapter.
