@@ -431,15 +431,17 @@ A classical numerical method will be used as the primary comparison method for a
 
 \subsection{Flood Risk in Pasig City and Metro Manila}
 
-Metro Manila is a highly urbanized region where flood behavior may be influenced by rainfall, river systems, terrain, and urban infrastructure. Flood modeling in the region requires consideration of both the hydrological conditions and the characteristics of the built environment.
-% TODO: add a citation for the statement above (government or published source).
+Metro Manila is a highly urbanized region that experiences recurrent flooding, particularly during the typhoon season when intense rainfall can overwhelm existing flood management infrastructure. According to the World Bank (2020), approximately 80\% of Metro Manila's annual rainfall occurs from June to October, making the region particularly vulnerable to flooding during this period. The World Bank also identified improvements to urban drainage systems as an important component of the region's flood management strategy \cite{worldbank2020}.
+
+Flood exposure is also evident at the local level in Pasig City. According to the Pasig City Government (2024), approximately 78.2\% of the city's residential areas are exposed to flooding. The report further explains that surface runoff occurs during heavy rainfall because urban areas have limited pervious ground to absorb excess water. Existing drainage systems may also be insufficient to accommodate the volume of water during typhoons, while areas near rivers and creeks are vulnerable to water overflow \cite{pasig2024}.
 
 The Marikina-Pasig River Basin has been the subject of flood modeling research. \citeA{dasallas2022} developed an integrated multiscale rainfall-runoff and inundation model for an extreme rainfall event in the basin. The model used the two-dimensional shallow-water equations with finite volume schemes of second-order accuracy in space and time to incorporate runoff into the flood inundation. The authors attributed the severe inundation to a combination of fluvial and pluvial flooding, made worse by the flat, low-lying terrain of the area.
 
-This study provides regional context for the present research because Pasig City lies within the Metro Manila urban environment associated with the Pasig River system, and because it shows that finite volume solutions of the two-dimensional Shallow Water Equations have been applied to flooding in this setting. However, the results of a basin-level study cannot automatically be applied to every location within Pasig City. Local terrain, rainfall conditions, and available flood observations must be considered.
+These studies provide regional and local context for the present research. Pasig City's exposure to flooding, together with the influence of intense rainfall, surface runoff, drainage capacity, and nearby waterways, demonstrates the importance of considering both hydrological conditions and urban characteristics in flood modeling. Furthermore, the application of the two-dimensional Shallow Water Equations in the Marikina-Pasig River Basin provides a mathematical foundation for the proposed modeling approach.
+
+However, the results of a basin-level study cannot automatically be applied to every location within Pasig City. Local terrain, rainfall conditions, drainage characteristics, and available flood observations must be considered.
 
 The present study will focus on the development and evaluation of a SWE-based PINN within a selected study area in Pasig City. Its findings will be limited to the modeled area and the datasets used in the implementation.
-
 \subsection{Emerging Computational Approaches for Flood Prediction}
 
 Beyond classical numerical and machine learning methods, other computational paradigms have been proposed for climate and flood problems. \citeA{quantumclimate} reviewed the potential of quantum computing for climate resilience and sustainability, discussing quantum optimization, quantum machine learning, and quantum simulation, including techniques such as the Quantum Approximate Optimization Algorithm, quantum annealing, quantum support vector machines, and quantum convolutional neural networks. They identified flood and disaster prediction as possible applications.
