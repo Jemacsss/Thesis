@@ -217,30 +217,18 @@ The final values and formulations of the model variables, physical parameters, n
 \section{Mathematical Model Formulation}
 \label{sec:mathematical_model}
 
-This study employs the two-dimensional Shallow Water Equations (SWE)
-to represent the behavior of floodwater across the study area. These
-equations describe the conservation of water mass and momentum and
-provide the physical foundation of the proposed Physics-Informed Neural
-Network (PINN) model.
+This study employs the two-dimensional Shallow Water Equations (SWE) to represent the behavior of floodwater across the study area. These equations describe the conservation of water mass and momentum and provide the physical foundation of the proposed Physics-Informed Neural Network (PINN) model.
 
-The mathematical formulation considers flood depth, flow velocities,
-rainfall input, terrain elevation, and drainage processes. Rainfall
-contributes additional water to the study area, whereas drainage
-represents the removal of accumulated surface water. The governing
-equations are incorporated into the PINN training process to ensure
-that the predicted flood conditions are consistent with the underlying
-physical principles of shallow water flow.
+The mathematical formulation considers flood depth, flow velocities, rainfall input, terrain elevation, drainage processes, and friction effects. Rainfall contributes additional water to the study area, whereas drainage represents the removal of accumulated surface water. Terrain elevation influences the direction of water movement through gravitational effects, while friction represents the resistance encountered by floodwater as it flows over the ground surface.
+
+The governing equations are incorporated into the PINN training process to ensure that the predicted flood conditions are consistent with the underlying physical principles of shallow water flow.
 
 \subsection{Governing Shallow Water Equations}
 \label{subsec:governing_swe}
 
-The two-dimensional Shallow Water Equations consist of three governing
-equations: one equation for conservation of mass and two equations for
-conservation of momentum in the horizontal directions. In this study,
-the conservation of mass equation is extended to account for both
-rainfall input and drainage removal.
+The two-dimensional Shallow Water Equations consist of three governing equations: one equation for conservation of mass and two equations for conservation of momentum in the horizontal directions. In this study, the conservation of mass equation is extended to account for rainfall input and drainage removal, while the momentum equations incorporate terrain slope and friction effects.
 
-The governing system is expressed in conservative form as follows:
+The governing system is expressed as follows:
 
 \begin{equation}
 \frac{\partial h}{\partial t}
@@ -254,30 +242,36 @@ R-D
 \end{equation}
 
 \begin{equation}
+\begin{aligned}
 \frac{\partial (hu)}{\partial t}
-+
+&+
 \frac{\partial}{\partial x}
 \left(
-hu^2 + \frac{1}{2}gh^2
-\right)
-+
+hu^2+\frac{1}{2}gh^2
+\right)\\
+&+
 \frac{\partial (huv)}{\partial y}
 =
 -gh\frac{\partial z}{\partial x}
++S_{fx}
+\end{aligned}
 \label{eq:swe_x_momentum}
 \end{equation}
 
 \begin{equation}
+\begin{aligned}
 \frac{\partial (hv)}{\partial t}
-+
-\frac{\partial (huv)}{\partial x}
-+
+&+
+\frac{\partial (huv)}{\partial x}\\
+&+
 \frac{\partial}{\partial y}
 \left(
-hv^2 + \frac{1}{2}gh^2
+hv^2+\frac{1}{2}gh^2
 \right)
 =
 -gh\frac{\partial z}{\partial y}
++S_{fy}
+\end{aligned}
 \label{eq:swe_y_momentum}
 \end{equation}
 
@@ -291,27 +285,17 @@ where:
     \item $D(x,y,t)$ is the effective drainage rate;
     \item $g$ is the gravitational acceleration;
     \item $z(x,y)$ is the terrain elevation;
+    \item $S_{fx}$ and $S_{fy}$ are the friction source terms in the $x$- and $y$-directions, respectively;
     \item $x$ and $y$ represent the spatial coordinates; and
     \item $t$ represents time.
 \end{itemize}
 
-The rainfall term represents the contribution of precipitation to
-surface water accumulation, while the drainage term represents the
-removal of surface water through the drainage system. Terrain
-elevation influences the movement of water through gravitational
-effects.
-
-The drainage term is treated as a spatially and temporally varying
-sink term. Its value may depend on drainage capacity, infrastructure
-characteristics, and the availability of functioning drainage
-facilities within a particular location.
+The rainfall term represents the contribution of precipitation to surface water accumulation, while the drainage term represents the removal of surface water through the drainage system. Terrain elevation influences the movement of water through gravitational effects.
 
 \subsection{Conservation of Mass}
 \label{subsec:conservation_mass}
 
-The conservation of mass equation describes the relationship between
-changes in water depth, water movement, rainfall input, and drainage
-removal. It is expressed as:
+The conservation of mass equation describes the relationship between changes in water depth, water movement, rainfall input, and drainage removal. It is expressed as:
 
 \begin{equation}
 \frac{\partial h}{\partial t}
@@ -323,19 +307,11 @@ removal. It is expressed as:
 R-D
 \end{equation}
 
-The first term represents the rate of change of water depth over time.
-The second and third terms describe the horizontal movement of water
-in the $x$- and $y$-directions, respectively. The rainfall source term
-accounts for additional water entering the system, whereas the
-drainage term accounts for water removed from the surface.
+The first term represents the rate of change of water depth over time. The second and third terms describe the horizontal movement of water in the $x$- and $y$-directions, respectively. The rainfall source term accounts for additional water entering the system, whereas the drainage term accounts for water removed from the surface.
 
-The effective drainage rate must be expressed in units of length
-per unit time, consistent with the rainfall source term. This
-ensures dimensional consistency within the conservation of mass
-equation.
+The effective drainage rate must be expressed in units of length per unit time, consistent with the rainfall source term. This ensures dimensional consistency within the conservation of mass equation.
 
-If drainage capacity and blockage are incorporated into the model,
-the effective drainage rate may be represented as:
+If drainage capacity and blockage are incorporated into the model, the effective drainage rate may be represented as:
 
 \begin{equation}
 D_{\mathrm{eff}}(x,y,t)
@@ -345,14 +321,9 @@ D_{\mathrm{cap}}(x,y,t)
 \label{eq:effective_drainage}
 \end{equation}
 
-where $D_{\mathrm{cap}}$ is the available drainage rate under
-unobstructed conditions and $B(x,y,t)$ is the blockage ratio,
-which ranges from zero to one. A blockage ratio of zero represents
-an unobstructed drainage system, while a value of one represents
-a completely blocked drainage system.
+where $D_{\mathrm{cap}}$ is the available drainage rate under unobstructed conditions and $B(x,y,t)$ is the blockage ratio, which ranges from zero to one. A blockage ratio of zero represents an unobstructed drainage system, while a value of one represents a completely blocked drainage system.
 
-Under this representation, the conservation of mass equation
-becomes:
+Under this representation, the conservation of mass equation becomes:
 
 \begin{equation}
 \frac{\partial h}{\partial t}
@@ -365,153 +336,156 @@ R-D_{\mathrm{eff}}
 \label{eq:mass_with_effective_drainage}
 \end{equation}
 
-The effective drainage formulation allows the model to represent
-differences in drainage performance across the study area.
+The effective drainage formulation allows the model to represent differences in drainage performance across the study area.
 
 \subsection{Conservation of Momentum}
 \label{subsec:conservation_momentum}
 
-The conservation of momentum equations describe the movement of
-floodwater in the horizontal directions. These equations account
-for changes in momentum, pressure forces, and the influence of
-terrain elevation.
+The conservation of momentum equations describe the movement of floodwater in the horizontal directions. These equations account for changes in momentum, pressure forces, terrain elevation, and frictional resistance.
 
 The momentum equation in the $x$-direction is given by:
 
 \begin{equation}
+\begin{aligned}
 \frac{\partial (hu)}{\partial t}
-+
+&+
 \frac{\partial}{\partial x}
 \left(
-hu^2 + \frac{1}{2}gh^2
-\right)
-+
+hu^2+\frac{1}{2}gh^2
+\right)\\
+&+
 \frac{\partial (huv)}{\partial y}
 =
 -gh\frac{\partial z}{\partial x}
++S_{fx}
+\end{aligned}
 \end{equation}
 
 Similarly, the momentum equation in the $y$-direction is:
 
 \begin{equation}
+\begin{aligned}
 \frac{\partial (hv)}{\partial t}
-+
-\frac{\partial (huv)}{\partial x}
-+
+&+
+\frac{\partial (huv)}{\partial x}\\
+&+
 \frac{\partial}{\partial y}
 \left(
-hv^2 + \frac{1}{2}gh^2
+hv^2+\frac{1}{2}gh^2
 \right)
 =
 -gh\frac{\partial z}{\partial y}
++S_{fy}
+\end{aligned}
 \end{equation}
 
-The terms on the left-hand side represent the changes and transport
-of momentum. The terms on the right-hand side represent the
-gravitational effects caused by variations in terrain elevation.
+The terms on the left-hand side represent changes in momentum and the transport of water in the horizontal directions. The terms on the right-hand side represent the gravitational effects caused by variations in terrain elevation and the resistance due to friction.
 
-These equations allow the PINN model to account for the physical
-behavior of floodwater while the conservation of mass equation
-accounts for rainfall and drainage processes.
+\subsubsection{Friction Source Terms}
+
+Friction represents the resistance experienced by floodwater as it moves over the ground surface. It affects the magnitude and direction of water velocity and therefore influences the movement and distribution of floodwater across the study area.
+
+In this study, friction is represented through the source terms $S_{fx}$ and $S_{fy}$ in the momentum equations. Using Manning's roughness formulation, these terms may be expressed as:
+
+\begin{equation}
+S_{fx}
+=
+-\frac{gn^2u\sqrt{u^2+v^2}}{h^{1/3}}
+\label{eq:friction_x}
+\end{equation}
+
+\begin{equation}
+S_{fy}
+=
+-\frac{gn^2v\sqrt{u^2+v^2}}{h^{1/3}}
+\label{eq:friction_y}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $n$ is Manning's roughness coefficient, representing the resistance of the ground surface to water flow;
+    \item $u$ and $v$ are the horizontal velocity components;
+    \item $h$ is the water depth; and
+    \item $g$ is the gravitational acceleration.
+\end{itemize}
+
+The negative sign indicates that friction acts against the direction of water movement. A higher Manning's roughness coefficient represents greater surface resistance, which generally reduces the flow velocity.
+
+The friction source terms allow the model to account for differences in surface roughness that may influence floodwater movement. The appropriate roughness coefficient will be determined based on the available information about the study area's surface characteristics. If spatially varying roughness data are unavailable, a representative coefficient may be considered for the numerical experiments.
 
 \subsection{Initial Conditions}
 \label{subsec:initial_conditions}
 
-Initial conditions define the state of the flood system at the
-beginning of the simulation. They establish the initial water depth
-and flow velocities throughout the study area.
+Initial conditions define the state of the flood system at the beginning of the simulation. They establish the initial water depth and flow velocities throughout the study area.
 
 The initial conditions are expressed as:
 
 \begin{equation}
-h(x,y,0) = h_0(x,y)
+h(x,y,0)=h_0(x,y)
 \end{equation}
 
 \begin{equation}
-u(x,y,0) = u_0(x,y)
+u(x,y,0)=u_0(x,y)
 \end{equation}
 
 \begin{equation}
-v(x,y,0) = v_0(x,y)
+v(x,y,0)=v_0(x,y)
 \end{equation}
 
-where $h_0$, $u_0$, and $v_0$ represent the initial water depth and
-initial flow velocities, respectively.
+where $h_0$, $u_0$, and $v_0$ represent the initial water depth and initial flow velocities, respectively.
 
-For locations assumed to be initially dry, the initial water depth
-may be set to zero:
+For locations assumed to be initially dry, the initial water depth may be set to zero:
 
 \begin{equation}
-h(x,y,0) = 0
+h(x,y,0)=0
 \end{equation}
 
-The appropriate initial values will depend on the available
-hydrological data and the selected flood simulation scenario.
+The appropriate initial values will depend on the available hydrological data and the selected flood simulation scenario.
 
 \subsection{Boundary Conditions}
 \label{subsec:boundary_conditions}
 
-Boundary conditions specify the behavior of floodwater along the
-edges of the computational domain. They describe how water enters,
-leaves, or behaves at the boundaries of the study area.
+Boundary conditions specify the behavior of floodwater along the edges of the computational domain. They describe how water enters, leaves, or behaves at the boundaries of the study area.
 
 In general, the boundary conditions may be expressed as:
 
 \begin{equation}
-h(x,y,t) = h_{\mathrm{BC}}(x,y,t)
+h(x,y,t)=h_{\mathrm{BC}}(x,y,t)
 \end{equation}
 
 \begin{equation}
-u(x,y,t) = u_{\mathrm{BC}}(x,y,t)
+u(x,y,t)=u_{\mathrm{BC}}(x,y,t)
 \end{equation}
 
 \begin{equation}
-v(x,y,t) = v_{\mathrm{BC}}(x,y,t)
+v(x,y,t)=v_{\mathrm{BC}}(x,y,t)
 \end{equation}
 
-where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$
-represent the prescribed boundary values for water depth and
-flow velocities.
+where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$ represent the prescribed boundary values for water depth and flow velocities.
 
-The specific boundary conditions will be determined based on the
-geographical extent of the study area, available river or drainage
-information, and the selected flood scenario.
+The specific boundary conditions will be determined based on the geographical extent of the study area, available river or drainage information, and the selected flood scenario.
 
-% ==========================================
-% 3.7 PINN MODEL ARCHITECTURE
-% ==========================================
 
 \section{PINN Model Architecture}
 \label{sec:pinn_architecture}
 
-The proposed model utilizes a Physics-Informed Neural Network
-(PINN) to estimate flood conditions while incorporating the
-governing Shallow Water Equations into the learning process.
-Unlike conventional neural networks that primarily learn from
-data, the PINN model incorporates physical constraints into its
-loss function to encourage physically consistent predictions.
+The proposed model utilizes a Physics-Informed Neural Network (PINN) to estimate flood conditions while incorporating the governing Shallow Water Equations into the learning process. Unlike conventional neural networks that primarily learn from data, the PINN model incorporates physical constraints into its loss function to encourage physically consistent predictions.
 
-The network is trained using available flood-related data,
-rainfall and drainage information, and the residuals of the
-governing equations. Through this approach, the model aims to
-produce flood-depth predictions that are consistent with both
-the available data and the physical principles of shallow water
-flow.
+The network is trained using available flood-related data, rainfall and drainage information, and the residuals of the governing equations. The physical formulation also accounts for terrain elevation and friction effects to represent the influence of ground slope and surface resistance on floodwater movement.
+
+Through this approach, the model aims to produce flood-depth predictions that are consistent with both the available data and the physical principles of shallow water flow.
 
 \subsection{Neural Network Structure}
 \label{subsec:neural_network_structure}
 
-The PINN is represented by a neural network with trainable
-parameters consisting of weights and biases. The network
-approximates the unknown flood variables as continuous functions
-of spatial coordinates, time, rainfall, terrain information,
-and drainage characteristics.
+The PINN is represented by a neural network with trainable parameters consisting of weights and biases. The network approximates the unknown flood variables as continuous functions of spatial coordinates, time, rainfall, terrain information, and drainage characteristics.
 
 The general neural network representation is:
 
 \begin{equation}
 \left[
-\hat{h}, \hat{u}, \hat{v}
+\hat{h},\hat{u},\hat{v}
 \right]
 =
 f_{\theta}
@@ -520,20 +494,14 @@ x,y,t,R(x,y,t),z(x,y),D(x,y,t)
 \right)
 \end{equation}
 
-where $f_{\theta}$ represents the neural network parameterized
-by $\theta$, which contains the trainable weights and biases.
+where $f_{\theta}$ represents the neural network parameterized by $\theta$, which contains the trainable weights and biases.
 
-The network parameters are optimized during training by minimizing
-a composite loss function consisting of data-based and
-physics-based components.
+The network parameters are optimized during training by minimizing a composite loss function consisting of data-based and physics-based components. The friction source terms are calculated from the predicted water depth and velocity components using the selected Manning's roughness coefficient.
 
 \subsection{Input and Output Variables}
 \label{subsec:input_output_variables}
 
-The PINN model uses spatial, temporal, rainfall, terrain, and
-drainage information as input variables. These variables provide
-the information needed to estimate flood conditions across the
-study area.
+The PINN model uses spatial, temporal, rainfall, terrain, and drainage information as input variables. These variables provide the information needed to estimate flood conditions across the study area.
 
 The input vector is defined as:
 
@@ -570,23 +538,16 @@ where:
     \item $\hat{v}$ is the predicted velocity in the $y$-direction.
 \end{itemize}
 
-The predicted flood depth is the primary variable of interest,
-while the velocity components support the representation of
-water movement within the study area. The drainage input provides
-information about the amount of surface water that can be removed
-by the drainage system.
+The predicted flood depth is the primary variable of interest, while the velocity components support the representation of water movement within the study area. The drainage input provides information about the amount of surface water that can be removed by the drainage system.
+
+Manning's roughness coefficient $n$ is treated as a physical parameter used in calculating the friction source terms. If spatially varying roughness information is available, it may be represented as $n(x,y)$. Otherwise, a representative roughness coefficient may be used throughout the computational domain.
 
 \subsection{Physics-Based Constraints}
 \label{subsec:physics_constraints}
 
-The physical behavior of the predicted flood variables is enforced
-through the residuals of the governing Shallow Water Equations.
-Automatic differentiation is used to calculate the required
-partial derivatives of the neural network outputs with respect
-to spatial coordinates and time.
+The physical behavior of the predicted flood variables is enforced through the residuals of the governing Shallow Water Equations. Automatic differentiation is used to calculate the required partial derivatives of the neural network outputs with respect to spatial coordinates and time.
 
-The residual of the conservation of mass equation, including
-rainfall and drainage, is defined as:
+The residual of the conservation of mass equation, including rainfall and drainage, is defined as:
 
 \begin{equation}
 r_h =
@@ -595,65 +556,65 @@ r_h =
 \frac{\partial (\hat{h}\hat{u})}{\partial x}
 +
 \frac{\partial (\hat{h}\hat{v})}{\partial y}
--
-R+D
+-R+D
 \end{equation}
 
 The residual of the momentum equation in the $x$-direction is:
 
 \begin{equation}
 \begin{aligned}
-r_u ={}&
-\frac{\partial (\hat{h}\hat{u})}{\partial t}
-+
-\frac{\partial}{\partial x}
-\left(
-\hat{h}\hat{u}^{2}
-+
-\frac{1}{2}g\hat{h}^{2}
-\right)\\
-&+
-\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial y}
-+
-g\hat{h}\frac{\partial z}{\partial x}
+r_u={}&
+\frac{\partial(\hat{h}\hat{u})}{\partial t}\\
+&+\frac{\partial}{\partial x}
+\left(\hat{h}\hat{u}^2+\frac{1}{2}g\hat{h}^2\right)\\
+&+\frac{\partial(\hat{h}\hat{u}\hat{v})}{\partial y}\\
+&+g\hat{h}\frac{\partial z}{\partial x}
+-\hat{S}_{fx}
 \end{aligned}
+\label{eq:residual_x_momentum}
 \end{equation}
 
 The residual of the momentum equation in the $y$-direction is:
 
 \begin{equation}
 \begin{aligned}
-r_v ={}&
-\frac{\partial (\hat{h}\hat{v})}{\partial t}
-+
-\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial x}\\
-&+
-\frac{\partial}{\partial y}
-\left(
-\hat{h}\hat{v}^{2}
-+
-\frac{1}{2}g\hat{h}^{2}
-\right)
-+
-g\hat{h}\frac{\partial z}{\partial y}
+r_v={}&
+\frac{\partial(\hat{h}\hat{v})}{\partial t}\\
+&+\frac{\partial(\hat{h}\hat{u}\hat{v})}{\partial x}\\
+&+\frac{\partial}{\partial y}
+\left(\hat{h}\hat{v}^2+\frac{1}{2}g\hat{h}^2\right)\\
+&+g\hat{h}\frac{\partial z}{\partial y}
+-\hat{S}_{fy}
 \end{aligned}
+\label{eq:residual_y_momentum}
 \end{equation}
 
-The mass residual incorporates the difference between rainfall
-input and effective drainage removal. The momentum residuals
-represent the physical constraints governing water movement
-across the terrain.
+The friction source terms are calculated using the predicted water depth and velocity components. Under Manning's roughness formulation, they are expressed as:
 
-The residuals measure the degree to which the network predictions
-deviate from the governing physical equations. Ideally, these
-residuals approach zero during model training.
+\begin{equation}
+\hat{S}_{fx}
+=
+-\frac{gn^2\hat{u}\sqrt{\hat{u}^2+\hat{v}^2}}
+{\hat{h}^{1/3}}
+\end{equation}
+
+\begin{equation}
+\hat{S}_{fy}
+=
+-\frac{gn^2\hat{v}\sqrt{\hat{u}^2+\hat{v}^2}}
+{\hat{h}^{1/3}}
+\end{equation}
+
+where $n$ represents Manning's roughness coefficient, which accounts for the resistance of the ground surface to water flow.
+
+The mass residual incorporates the difference between rainfall input and effective drainage removal. Meanwhile, the momentum residuals represent the physical constraints governing water movement across the terrain, including gravitational effects and frictional resistance.
+
+The residuals measure the degree to which the network predictions deviate from the governing physical equations. Ideally, these residuals approach zero during model training.
 
 \subsection{Loss Function Formulation}
 \label{subsec:loss_function}
 
-The PINN model is trained by minimizing a composite loss function
-that combines the prediction error and the physical constraints
-imposed by the governing equations.
+The PINN model is trained by minimizing a composite loss function that combines the prediction error and the physical constraints imposed by the governing equations.
 
 The total loss function is expressed as:
 
@@ -677,15 +638,12 @@ where:
     \item $\mathcal{L}_{\mathrm{PDE}}$ is the governing-equation residual loss;
     \item $\mathcal{L}_{\mathrm{BC}}$ is the boundary-condition loss;
     \item $\mathcal{L}_{\mathrm{IC}}$ is the initial-condition loss; and
-    \item $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and
-    $\lambda_{\mathrm{IC}}$ are weighting coefficients.
+    \item $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ are weighting coefficients.
 \end{itemize}
 
 \subsubsection*{Data Loss}
 
-The data loss measures the difference between the predicted flood
-depth and the corresponding reference flood-depth values. It is
-calculated using the mean squared error:
+The data loss measures the difference between the predicted flood depth and the corresponding reference flood-depth values. It is calculated using the mean squared error:
 
 \begin{equation}
 \mathcal{L}_{\mathrm{data}}
@@ -697,14 +655,11 @@ calculated using the mean squared error:
 \right)^2
 \end{equation}
 
-where $N_d$ is the number of available reference observations,
-$\hat{h}_i$ is the predicted flood depth, and $h_i$ is the
-corresponding reference value.
+where $N_d$ is the number of available reference observations, $\hat{h}_i$ is the predicted flood depth, and $h_i$ is the corresponding reference value.
 
 \subsubsection*{Physics Loss}
 
-The physics loss penalizes violations of the governing
-Shallow Water Equations. It is defined as:
+The physics loss penalizes violations of the governing Shallow Water Equations, including the effects of rainfall, drainage, terrain elevation, and friction. It is defined as:
 
 \begin{equation}
 \mathcal{L}_{\mathrm{PDE}}
@@ -720,13 +675,11 @@ Shallow Water Equations. It is defined as:
 \right]
 \end{equation}
 
-where $N_f$ is the number of collocation points at which the
-governing-equation residuals are evaluated.
+where $N_f$ is the number of collocation points at which the governing-equation residuals are evaluated.
 
 \subsubsection*{Boundary Condition Loss}
 
-The boundary condition loss penalizes deviations between the
-predicted values and the prescribed boundary conditions:
+The boundary condition loss penalizes deviations between the predicted values and the prescribed boundary conditions:
 
 \begin{equation}
 \begin{aligned}
@@ -742,13 +695,11 @@ predicted values and the prescribed boundary conditions:
 \end{aligned}
 \end{equation}
 
-where $N_{\mathrm{BC}}$ is the number of boundary points used
-during training.
+where $N_{\mathrm{BC}}$ is the number of boundary points used during training.
 
 \subsubsection*{Initial Condition Loss}
 
-The initial condition loss ensures that the predicted flood
-variables agree with the specified initial state:
+The initial condition loss ensures that the predicted flood variables agree with the specified initial state:
 
 \begin{equation}
 \begin{aligned}
@@ -766,11 +717,7 @@ variables agree with the specified initial state:
 
 where $N_{\mathrm{IC}}$ is the number of initial-condition points.
 
-By minimizing the total loss function, the network parameters
-are optimized to reduce prediction errors while satisfying the
-physical constraints imposed by the Shallow Water Equations,
-including the effects of rainfall and drainage.
-
+By minimizing the total loss function, the network parameters are optimized to reduce prediction errors while satisfying the physical constraints imposed by the Shallow Water Equations, including rainfall, drainage, terrain elevation, and friction effects.
 
 
 \section{Data Preprocessing}
