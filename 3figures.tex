@@ -1,4 +1,3 @@
-
 \chapter{Research Methodology}
 
 This chapter presents the research methodology that will be followed in developing and evaluating the Shallow Water Equation-based Physics-Informed Neural Network (SWE-based PINN) for flood prediction in a selected study area in the Philippines. It discusses the research design, study location, data sources, model parameters, mathematical formulation, neural network architecture, data preprocessing, training procedure, validation methods, and data analysis procedures.
@@ -63,6 +62,7 @@ The final selection of datasets will depend on their availability, accessibility
 
 
 \section{Model Parameters, Variables, and Initial/Boundary Conditions}
+\label{sec:model_parameters}
 
 This section identifies the variables and physical parameters that will be considered in formulating and implementing the proposed SWE-based PINN. The model will utilize spatial, temporal, rainfall, terrain, and drainage-related information to approximate water depth and horizontal water velocities within the selected study area.
 
@@ -127,7 +127,7 @@ Similarly, the momentum equation in the $y$-direction will be expressed as:
 
 These equations will describe the movement of water in the horizontal directions, considering changes in momentum, gravitational effects, terrain slope, and friction.
 
-\textbf{Finite Volume Method Formulation.} The Finite Volume Method (FVM) will be used to obtain a numerical reference solution of the Shallow Water Equations. It is based on the conservation of physical quantities within finite control volumes in the computational domain. The method will be used to approximate the changes in water depth and horizontal water velocities over space and time. Dasallas et al. (2022) applied finite volume schemes in solving the two-dimensional Shallow Water Equations for flood modeling in the Marikina-Pasig River Basin.
+\textbf{Finite Volume Method Formulation.}\label{sec:classical_method} The Finite Volume Method (FVM) will be used to obtain a numerical reference solution of the Shallow Water Equations. It is based on the conservation of physical quantities within finite control volumes in the computational domain. The method will be used to approximate the changes in water depth and horizontal water velocities over space and time. Dasallas et al. (2022) applied finite volume schemes in solving the two-dimensional Shallow Water Equations for flood modeling in the Marikina-Pasig River Basin.
 
 For the numerical implementation, the governing equations may be expressed in conservative vector form as:
 
@@ -215,120 +215,771 @@ The specific boundary types and their corresponding mathematical expressions wil
 The final values and formulations of the model variables, physical parameters, numerical settings, initial conditions, and boundary conditions will depend on the selected study area and the datasets that can be obtained. Any assumptions made due to data limitations will be identified and considered when interpreting the results of the proposed model.
 
 \section{Mathematical Model Formulation}
+\label{sec:mathematical_model}
 
-This section presents the mathematical foundation of the proposed model using the Shallow Water Equations.
+This study employs the two-dimensional Shallow Water Equations (SWE)
+to represent the behavior of floodwater across the study area. These
+equations describe the conservation of water mass and momentum and
+provide the physical foundation of the proposed Physics-Informed Neural
+Network (PINN) model.
+
+The mathematical formulation considers flood depth, flow velocities,
+rainfall input, terrain elevation, and drainage processes. Rainfall
+contributes additional water to the study area, whereas drainage
+represents the removal of accumulated surface water. The governing
+equations are incorporated into the PINN training process to ensure
+that the predicted flood conditions are consistent with the underlying
+physical principles of shallow water flow.
 
 \subsection{Governing Shallow Water Equations}
+\label{subsec:governing_swe}
 
-Present the system of partial differential equations describing the movement of water across the selected study area.
+The two-dimensional Shallow Water Equations consist of three governing
+equations: one equation for conservation of mass and two equations for
+conservation of momentum in the horizontal directions. In this study,
+the conservation of mass equation is extended to account for both
+rainfall input and drainage removal.
+
+The governing system is expressed in conservative form as follows:
+
+\begin{equation}
+\frac{\partial h}{\partial t}
++
+\frac{\partial (hu)}{\partial x}
++
+\frac{\partial (hv)}{\partial y}
+=
+R-D
+\label{eq:swe_mass}
+\end{equation}
+
+\begin{equation}
+\frac{\partial (hu)}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+hu^2 + \frac{1}{2}gh^2
+\right)
++
+\frac{\partial (huv)}{\partial y}
+=
+-gh\frac{\partial z}{\partial x}
+\label{eq:swe_x_momentum}
+\end{equation}
+
+\begin{equation}
+\frac{\partial (hv)}{\partial t}
++
+\frac{\partial (huv)}{\partial x}
++
+\frac{\partial}{\partial y}
+\left(
+hv^2 + \frac{1}{2}gh^2
+\right)
+=
+-gh\frac{\partial z}{\partial y}
+\label{eq:swe_y_momentum}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $h(x,y,t)$ is the water depth at a given location and time;
+    \item $u(x,y,t)$ is the flow velocity in the $x$-direction;
+    \item $v(x,y,t)$ is the flow velocity in the $y$-direction;
+    \item $R(x,y,t)$ is the rainfall source term;
+    \item $D(x,y,t)$ is the effective drainage rate;
+    \item $g$ is the gravitational acceleration;
+    \item $z(x,y)$ is the terrain elevation;
+    \item $x$ and $y$ represent the spatial coordinates; and
+    \item $t$ represents time.
+\end{itemize}
+
+The rainfall term represents the contribution of precipitation to
+surface water accumulation, while the drainage term represents the
+removal of surface water through the drainage system. Terrain
+elevation influences the movement of water through gravitational
+effects.
+
+The drainage term is treated as a spatially and temporally varying
+sink term. Its value may depend on drainage capacity, infrastructure
+characteristics, and the availability of functioning drainage
+facilities within a particular location.
 
 \subsection{Conservation of Mass}
+\label{subsec:conservation_mass}
 
-Discuss the continuity equation governing the conservation of water mass within the simulation domain.
+The conservation of mass equation describes the relationship between
+changes in water depth, water movement, rainfall input, and drainage
+removal. It is expressed as:
+
+\begin{equation}
+\frac{\partial h}{\partial t}
++
+\frac{\partial (hu)}{\partial x}
++
+\frac{\partial (hv)}{\partial y}
+=
+R-D
+\end{equation}
+
+The first term represents the rate of change of water depth over time.
+The second and third terms describe the horizontal movement of water
+in the $x$- and $y$-directions, respectively. The rainfall source term
+accounts for additional water entering the system, whereas the
+drainage term accounts for water removed from the surface.
+
+The effective drainage rate must be expressed in units of length
+per unit time, consistent with the rainfall source term. This
+ensures dimensional consistency within the conservation of mass
+equation.
+
+If drainage capacity and blockage are incorporated into the model,
+the effective drainage rate may be represented as:
+
+\begin{equation}
+D_{\mathrm{eff}}(x,y,t)
+=
+D_{\mathrm{cap}}(x,y,t)
+\left[1-B(x,y,t)\right]
+\label{eq:effective_drainage}
+\end{equation}
+
+where $D_{\mathrm{cap}}$ is the available drainage rate under
+unobstructed conditions and $B(x,y,t)$ is the blockage ratio,
+which ranges from zero to one. A blockage ratio of zero represents
+an unobstructed drainage system, while a value of one represents
+a completely blocked drainage system.
+
+Under this representation, the conservation of mass equation
+becomes:
+
+\begin{equation}
+\frac{\partial h}{\partial t}
++
+\frac{\partial (hu)}{\partial x}
++
+\frac{\partial (hv)}{\partial y}
+=
+R-D_{\mathrm{eff}}
+\label{eq:mass_with_effective_drainage}
+\end{equation}
+
+The effective drainage formulation allows the model to represent
+differences in drainage performance across the study area.
 
 \subsection{Conservation of Momentum}
+\label{subsec:conservation_momentum}
 
-Present the momentum equations describing changes in water velocity due to gravitational forces, terrain slope, and friction.
+The conservation of momentum equations describe the movement of
+floodwater in the horizontal directions. These equations account
+for changes in momentum, pressure forces, and the influence of
+terrain elevation.
+
+The momentum equation in the $x$-direction is given by:
+
+\begin{equation}
+\frac{\partial (hu)}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+hu^2 + \frac{1}{2}gh^2
+\right)
++
+\frac{\partial (huv)}{\partial y}
+=
+-gh\frac{\partial z}{\partial x}
+\end{equation}
+
+Similarly, the momentum equation in the $y$-direction is:
+
+\begin{equation}
+\frac{\partial (hv)}{\partial t}
++
+\frac{\partial (huv)}{\partial x}
++
+\frac{\partial}{\partial y}
+\left(
+hv^2 + \frac{1}{2}gh^2
+\right)
+=
+-gh\frac{\partial z}{\partial y}
+\end{equation}
+
+The terms on the left-hand side represent the changes and transport
+of momentum. The terms on the right-hand side represent the
+gravitational effects caused by variations in terrain elevation.
+
+These equations allow the PINN model to account for the physical
+behavior of floodwater while the conservation of mass equation
+accounts for rainfall and drainage processes.
 
 \subsection{Initial Conditions}
+\label{subsec:initial_conditions}
 
-Define the initial water depth and horizontal velocity conditions at the beginning of the simulation.
+Initial conditions define the state of the flood system at the
+beginning of the simulation. They establish the initial water depth
+and flow velocities throughout the study area.
+
+The initial conditions are expressed as:
+
+\begin{equation}
+h(x,y,0) = h_0(x,y)
+\end{equation}
+
+\begin{equation}
+u(x,y,0) = u_0(x,y)
+\end{equation}
+
+\begin{equation}
+v(x,y,0) = v_0(x,y)
+\end{equation}
+
+where $h_0$, $u_0$, and $v_0$ represent the initial water depth and
+initial flow velocities, respectively.
+
+For locations assumed to be initially dry, the initial water depth
+may be set to zero:
+
+\begin{equation}
+h(x,y,0) = 0
+\end{equation}
+
+The appropriate initial values will depend on the available
+hydrological data and the selected flood simulation scenario.
 
 \subsection{Boundary Conditions}
+\label{subsec:boundary_conditions}
 
-Specify the conditions imposed along the boundaries of the computational domain, including relevant inflow, outflow, or other boundary constraints.
+Boundary conditions specify the behavior of floodwater along the
+edges of the computational domain. They describe how water enters,
+leaves, or behaves at the boundaries of the study area.
+
+In general, the boundary conditions may be expressed as:
+
+\begin{equation}
+h(x,y,t) = h_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+\begin{equation}
+u(x,y,t) = u_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+\begin{equation}
+v(x,y,t) = v_{\mathrm{BC}}(x,y,t)
+\end{equation}
+
+where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$
+represent the prescribed boundary values for water depth and
+flow velocities.
+
+The specific boundary conditions will be determined based on the
+geographical extent of the study area, available river or drainage
+information, and the selected flood scenario.
+
+% ==========================================
+% 3.7 PINN MODEL ARCHITECTURE
+% ==========================================
 
 \section{PINN Model Architecture}
+\label{sec:pinn_architecture}
 
-This section describes the architecture and mathematical structure of the Physics-Informed Neural Network used to approximate the solutions of the Shallow Water Equations.
+The proposed model utilizes a Physics-Informed Neural Network
+(PINN) to estimate flood conditions while incorporating the
+governing Shallow Water Equations into the learning process.
+Unlike conventional neural networks that primarily learn from
+data, the PINN model incorporates physical constraints into its
+loss function to encourage physically consistent predictions.
+
+The network is trained using available flood-related data,
+rainfall and drainage information, and the residuals of the
+governing equations. Through this approach, the model aims to
+produce flood-depth predictions that are consistent with both
+the available data and the physical principles of shallow water
+flow.
 
 \subsection{Neural Network Structure}
+\label{subsec:neural_network_structure}
 
-Describe the neural network architecture, including its input layer, hidden layers, activation functions, and output layer.
+The PINN is represented by a neural network with trainable
+parameters consisting of weights and biases. The network
+approximates the unknown flood variables as continuous functions
+of spatial coordinates, time, rainfall, terrain information,
+and drainage characteristics.
+
+The general neural network representation is:
+
+\begin{equation}
+\left[
+\hat{h}, \hat{u}, \hat{v}
+\right]
+=
+f_{\theta}
+\left(
+x,y,t,R(x,y,t),z(x,y),D(x,y,t)
+\right)
+\end{equation}
+
+where $f_{\theta}$ represents the neural network parameterized
+by $\theta$, which contains the trainable weights and biases.
+
+The network parameters are optimized during training by minimizing
+a composite loss function consisting of data-based and
+physics-based components.
 
 \subsection{Input and Output Variables}
+\label{subsec:input_output_variables}
 
-Identify the spatial coordinates and time as the primary network inputs. The outputs will represent the predicted water depth and horizontal water velocity components.
+The PINN model uses spatial, temporal, rainfall, terrain, and
+drainage information as input variables. These variables provide
+the information needed to estimate flood conditions across the
+study area.
+
+The input vector is defined as:
+
+\begin{equation}
+\mathbf{X}
+=
+\left[
+x,\ y,\ t,\ R(x,y,t),\ z(x,y),\ D(x,y,t)
+\right]
+\end{equation}
+
+The output vector is defined as:
+
+\begin{equation}
+\mathbf{Y}
+=
+\left[
+\hat{h}(x,y,t),\
+\hat{u}(x,y,t),\
+\hat{v}(x,y,t)
+\right]
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $x,y$ are the spatial coordinates;
+    \item $t$ is the time variable;
+    \item $R(x,y,t)$ is the rainfall input;
+    \item $z(x,y)$ is the terrain elevation;
+    \item $D(x,y,t)$ is the effective drainage rate;
+    \item $\hat{h}$ is the predicted flood depth;
+    \item $\hat{u}$ is the predicted velocity in the $x$-direction; and
+    \item $\hat{v}$ is the predicted velocity in the $y$-direction.
+\end{itemize}
+
+The predicted flood depth is the primary variable of interest,
+while the velocity components support the representation of
+water movement within the study area. The drainage input provides
+information about the amount of surface water that can be removed
+by the drainage system.
 
 \subsection{Physics-Based Constraints}
+\label{subsec:physics_constraints}
 
-Explain how the Shallow Water Equations are incorporated into the network using automatic differentiation to calculate the partial derivatives required for the governing equations.
+The physical behavior of the predicted flood variables is enforced
+through the residuals of the governing Shallow Water Equations.
+Automatic differentiation is used to calculate the required
+partial derivatives of the neural network outputs with respect
+to spatial coordinates and time.
+
+The residual of the conservation of mass equation, including
+rainfall and drainage, is defined as:
+
+\begin{equation}
+r_h =
+\frac{\partial \hat{h}}{\partial t}
++
+\frac{\partial (\hat{h}\hat{u})}{\partial x}
++
+\frac{\partial (\hat{h}\hat{v})}{\partial y}
+-
+R+D
+\end{equation}
+
+The residual of the momentum equation in the $x$-direction is:
+
+\begin{equation}
+\begin{aligned}
+r_u ={}&
+\frac{\partial (\hat{h}\hat{u})}{\partial t}
++
+\frac{\partial}{\partial x}
+\left(
+\hat{h}\hat{u}^{2}
++
+\frac{1}{2}g\hat{h}^{2}
+\right)\\
+&+
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial y}
++
+g\hat{h}\frac{\partial z}{\partial x}
+\end{aligned}
+\end{equation}
+
+The residual of the momentum equation in the $y$-direction is:
+
+\begin{equation}
+\begin{aligned}
+r_v ={}&
+\frac{\partial (\hat{h}\hat{v})}{\partial t}
++
+\frac{\partial (\hat{h}\hat{u}\hat{v})}{\partial x}\\
+&+
+\frac{\partial}{\partial y}
+\left(
+\hat{h}\hat{v}^{2}
++
+\frac{1}{2}g\hat{h}^{2}
+\right)
++
+g\hat{h}\frac{\partial z}{\partial y}
+\end{aligned}
+\end{equation}
+
+The mass residual incorporates the difference between rainfall
+input and effective drainage removal. The momentum residuals
+represent the physical constraints governing water movement
+across the terrain.
+
+The residuals measure the degree to which the network predictions
+deviate from the governing physical equations. Ideally, these
+residuals approach zero during model training.
 
 \subsection{Loss Function Formulation}
+\label{subsec:loss_function}
 
-Present the composite loss function, including the data loss, initial condition loss, boundary condition loss, and physics-based residual loss.
+The PINN model is trained by minimizing a composite loss function
+that combines the prediction error and the physical constraints
+imposed by the governing equations.
 
-Explain how the different loss components are combined and minimized during training to obtain physically consistent predictions.
+The total loss function is expressed as:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{total}}
+=
+\mathcal{L}_{\mathrm{data}}
++
+\lambda_{\mathrm{PDE}}\mathcal{L}_{\mathrm{PDE}}
++
+\lambda_{\mathrm{BC}}\mathcal{L}_{\mathrm{BC}}
++
+\lambda_{\mathrm{IC}}\mathcal{L}_{\mathrm{IC}}
+\label{eq:total_loss}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $\mathcal{L}_{\mathrm{data}}$ is the data loss;
+    \item $\mathcal{L}_{\mathrm{PDE}}$ is the governing-equation residual loss;
+    \item $\mathcal{L}_{\mathrm{BC}}$ is the boundary-condition loss;
+    \item $\mathcal{L}_{\mathrm{IC}}$ is the initial-condition loss; and
+    \item $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and
+    $\lambda_{\mathrm{IC}}$ are weighting coefficients.
+\end{itemize}
+
+\subsubsection*{Data Loss}
+
+The data loss measures the difference between the predicted flood
+depth and the corresponding reference flood-depth values. It is
+calculated using the mean squared error:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{data}}
+=
+\frac{1}{N_d}
+\sum_{i=1}^{N_d}
+\left(
+\hat{h}_i-h_i
+\right)^2
+\end{equation}
+
+where $N_d$ is the number of available reference observations,
+$\hat{h}_i$ is the predicted flood depth, and $h_i$ is the
+corresponding reference value.
+
+\subsubsection*{Physics Loss}
+
+The physics loss penalizes violations of the governing
+Shallow Water Equations. It is defined as:
+
+\begin{equation}
+\mathcal{L}_{\mathrm{PDE}}
+=
+\frac{1}{N_f}
+\sum_{i=1}^{N_f}
+\left[
+(r_h^{(i)})^2
++
+(r_u^{(i)})^2
++
+(r_v^{(i)})^2
+\right]
+\end{equation}
+
+where $N_f$ is the number of collocation points at which the
+governing-equation residuals are evaluated.
+
+\subsubsection*{Boundary Condition Loss}
+
+The boundary condition loss penalizes deviations between the
+predicted values and the prescribed boundary conditions:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{BC}}
+=
+\frac{1}{N_{\mathrm{BC}}}
+\sum_{i=1}^{N_{\mathrm{BC}}}
+\Big[
+&(\hat{h}_i-h_{\mathrm{BC},i})^2\\
+&+(\hat{u}_i-u_{\mathrm{BC},i})^2\\
+&+(\hat{v}_i-v_{\mathrm{BC},i})^2
+\Big]
+\end{aligned}
+\end{equation}
+
+where $N_{\mathrm{BC}}$ is the number of boundary points used
+during training.
+
+\subsubsection*{Initial Condition Loss}
+
+The initial condition loss ensures that the predicted flood
+variables agree with the specified initial state:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{IC}}
+=
+\frac{1}{N_{\mathrm{IC}}}
+\sum_{i=1}^{N_{\mathrm{IC}}}
+\Big[
+&(\hat{h}_i-h_{0,i})^2\\
+&+(\hat{u}_i-u_{0,i})^2\\
+&+(\hat{v}_i-v_{0,i})^2
+\Big]
+\end{aligned}
+\end{equation}
+
+where $N_{\mathrm{IC}}$ is the number of initial-condition points.
+
+By minimizing the total loss function, the network parameters
+are optimized to reduce prediction errors while satisfying the
+physical constraints imposed by the Shallow Water Equations,
+including the effects of rainfall and drainage.
+
+
 
 \section{Data Preprocessing}
+\label{sec:data_preprocessing}
 
-This section discusses the procedures applied to the collected datasets before they are used in model development and training.
+This section describes the procedures that will be applied to the available rainfall and flood incident datasets provided by the Pasig City Disaster Risk Reduction and Management Office (DRRMO). These procedures aim to prepare the records for analysis and determine their suitability for the numerical simulations and neural network training. Since the available datasets may contain incomplete observations and the study currently lacks a Digital Elevation Model (DEM), the preprocessing procedures will account for these limitations. The variables used in the mathematical model are defined in Section~\ref{sec:model_parameters}.
 
-The preprocessing procedures may include:
+\subsection{Data Cleaning}
 
-\begin{itemize}
-    \item Data cleaning and removal of invalid observations.
-    \item Normalization or scaling of numerical variables.
-    \item Identification and handling of missing data.
-    \item Spatial and temporal alignment of datasets.
-    \item Preparation of training, validation, and testing datasets.
-\end{itemize}
+The available rainfall and flood incident datasets will be inspected for invalid observations, duplicated records, inconsistent units, and missing entries. Rainfall values will be examined for negative or invalid measurements, while reported floodwater levels will be checked for inconsistent or physically implausible values.
 
-These procedures will ensure that the collected data are suitable for numerical computation and neural network training.
+Extreme rainfall and floodwater-level observations will be retained unless there is sufficient evidence that they resulted from recording errors, since these values may represent actual severe flood events. The original records will be preserved, and any corrections or exclusions will be documented.
+
+Observed records and simulated reference data will be stored separately to prevent the mixing of actual historical observations with values generated by the numerical model.
+
+\subsection{Handling of Missing Data}
+
+Missing values will be identified and quantified for each dataset. In the rainfall dataset, dates without recorded measurements will be treated as missing observations rather than automatically interpreted as zero rainfall. The completeness of the records will be assessed before determining whether interpolation or exclusion is appropriate.
+
+Short gaps may be considered for interpolation only when the temporal interval and characteristics of the rainfall measurements have been verified. Longer gaps will not be automatically estimated and will instead be documented or excluded from analyses that require continuous observations.
+
+The flood incident records will also be examined for missing location descriptions, water-level measurements, and event dates. Records without sufficient information for quantitative comparison will be retained for descriptive purposes but will not be used as numerical reference observations.
+
+\subsection{Spatial and Temporal Alignment}
+
+The available datasets will be examined to determine whether they can be aligned within a common spatial and temporal framework. The rainfall spreadsheet contains recorded dates and rainfall amounts, while the flood incident document provides reported locations and estimated floodwater levels. However, the available flood records do not consistently provide corresponding observation dates and times. Consequently, the two datasets will not automatically be treated as time-matched observations.
+
+The rainfall observation interval, measurement period, and monitoring location will be verified before the rainfall measurements are incorporated into the model. The rainfall values will be converted into compatible units for the governing equations. If the records are confirmed to represent rainfall depth over a known time interval, the corresponding rainfall intensity will be calculated when required.
+
+A Digital Elevation Model (DEM) is not currently available. Therefore, the coordinate reference system, spatial resolution, and terrain elevation function $z(x,y)$ cannot yet be established from the available data. If a suitable DEM becomes available, its geographic coverage and coordinate reference system will be examined, and the elevation data will be processed to represent the terrain of the computational domain.
+
+If terrain data remain unavailable, the numerical experiments will use a clearly defined simplified terrain configuration. Such simulations will be treated as controlled numerical experiments and will not be interpreted as fully terrain-representative simulations of Pasig City.
+
+The available flood incident locations may be used for spatial reference only when their geographic positions can be reliably identified. Where drainage information is unavailable, the drainage removal term $D(x,y,t)$ will be set to zero in the governing equations, and the omission of drainage processes will be acknowledged as a limitation.
+
+\subsection{Scaling of Variables}
+
+The network inputs defined in Section~\ref{subsec:input_output_variables}, including the coordinates $x,y$, time $t$, rainfall $R$, and terrain elevation $z$, and the outputs $\hat{h},\hat{u},\hat{v}$ may differ substantially in magnitude. Such differences can affect neural network training and cause the terms of the governing equations to have different numerical scales.
+
+The variables will therefore be normalized using a consistent scaling procedure. Min-max scaling to the interval $[0,1]$ will be considered for the network inputs and outputs, provided that the resulting transformation is appropriate for the range of each variable. The original physical units will be retained when calculating the final error metrics.
+
+Because the physics-based residuals involve derivatives of the network outputs, the scaling transformations will be incorporated consistently into the governing equations through nondimensionalization or the appropriate application of the chain rule. This ensures that the scaled formulation remains mathematically consistent with the original Shallow Water Equations. A dimensional transformation of this kind has been used to reduce differences in the magnitudes of physical variables and equation terms in PINN solutions of the two-dimensional Shallow Water Equations \cite{tian2025}.
+
+\subsection{Partitioning of Reference Data}
+
+The reference solutions generated by the Finite Volume Method (FVM) will be divided into training, validation, and testing sets when they are used to calculate the data-based loss of the PINN. The training set will be used during model optimization, the validation set will be used to monitor generalization and select hyperparameters, and the testing set will be reserved for the final evaluation.
+
+The partitioning will be performed according to the simulation time periods rather than by randomly selecting individual spatial points. This approach will reduce the possibility of information leakage between the training, validation, and testing sets.
+
+An initial partition of approximately 70\% for training, 15\% for validation, and 15\% for testing will be considered, provided that the number of available simulation time steps is sufficient. If this partition is unsuitable for the generated reference solutions, the proportions will be adjusted and reported.
+
+The historical flood incident records provided by Pasig City DRRMO will be treated separately from the FVM-generated reference solutions. Since the available flood records do not consistently contain event timestamps that can be matched with the rainfall observations, they will not be included in the supervised training, validation, or testing partitions unless reliable temporal and spatial matching becomes possible.
+
+Collocation points, initial-condition points, and boundary-condition points will be generated within the computational domain rather than taken from the reference data. Therefore, they will not be included in the data partitioning procedure. Their selection is described in Section~\ref{sec:model_training}.
+
 
 \section{Model Training Procedure}
+\label{sec:model_training}
 
-This section explains the process of training the SWE-based PINN.
+This section describes the training procedure of the SWE-based PINN. The network structure is defined in Section~\ref{subsec:neural_network_structure}, while the composite loss function $\mathcal{L}_{\mathrm{total}}$ is defined in Section~\ref{subsec:loss_function}. The training process involves minimizing the composite loss while enforcing the governing Shallow Water Equations and the specified initial and boundary conditions.
 
-The training procedure will involve defining the network architecture, initializing its parameters, calculating the composite loss function, and updating the network weights through an optimization algorithm.
+\subsection{Parameter Initialization}
 
-The following aspects will be discussed:
+The weights of the network will be initialized using Glorot (Xavier) initialization, while the biases will initially be set to zero. To support reproducibility, the random seed will be fixed for each experimental run. Training will be repeated using five different random seeds to examine the consistency of the results.
 
-\begin{itemize}
-    \item Training and validation data preparation.
-    \item Selection of optimization algorithms.
-    \item Configuration of learning rates and training iterations.
-    \item Selection of collocation points for evaluating the governing equations.
-    \item Monitoring and minimization of the composite loss function.
-    \item Evaluation of convergence during training.
-\end{itemize}
+The performance metrics obtained from the repeated runs will be summarized using their mean and standard deviation.
+
+\subsection{Selection of Collocation Points}
+
+The governing equations will be enforced at collocation points sampled from the space-time computational domain. Sobol quasi-random sampling will initially be used to distribute the points throughout the domain.
+
+An initial configuration of 10,000 interior collocation points will be considered for evaluating the physics-based residuals. Initial-condition and boundary-condition points will initially be set to 2,000 points each, distributed across their corresponding spatial and temporal regions.
+
+The sensitivity of the PINN to the number of interior collocation points will be examined using configurations of 5,000, 10,000, and 20,000 points. If large residuals are observed in regions with steep solution gradients, additional collocation points may be allocated to those regions. The placement of collocation points is an important consideration in PINN training \cite{raissi2019}.
+
+\subsection{Optimization Algorithm}
+
+The network parameters $\theta$ will be updated by minimizing the composite loss function $\mathcal{L}_{\mathrm{total}}$ in Equation~\eqref{eq:total_loss} using gradient-based optimization.
+
+The Adam optimizer will initially be used with a learning rate of $0.001$. Training will be conducted for a maximum of 50,000 iterations, subject to the computational resources available. The learning rate may be reduced during training if the loss reaches a plateau.
+
+Training may be terminated earlier if the validation error and total loss no longer show meaningful improvement. If computationally feasible, the Adam optimizer may be followed by the L-BFGS quasi-Newton method to refine the solution.
+
+\subsection{Weighting of the Loss Components}
+
+The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of the different components of the composite loss function. Since these components may differ in numerical magnitude, their initial weights will be selected to prevent one component from dominating the optimization process.
+
+The loss components will be monitored throughout training, and their weights may be adjusted based on their relative magnitudes and the validation results. The final values used in the experiments will be reported to ensure reproducibility. The sensitivity of PINN performance to loss weighting has been discussed in previous studies \cite{raissi2019,tian2025}.
+
+\subsection{Hyperparameter Selection}
+
+The hyperparameters of the PINN, including the learning rate, loss weights, and number of collocation points, will be selected through an initial random search using the validation set. A limited number of configurations will be examined based on the available computational resources.
+
+The selected configuration will be evaluated using the validation results, while the testing set will remain unused during hyperparameter selection. This procedure will help prevent information from the final evaluation data from influencing the model configuration.
+
+\subsection{Monitoring of Training}
+
+During training, the total loss and its individual components, namely $\mathcal{L}_{\mathrm{data}}$, $\mathcal{L}_{\mathrm{PDE}}$, $\mathcal{L}_{\mathrm{BC}}$, and $\mathcal{L}_{\mathrm{IC}}$, will be recorded at regular intervals together with the validation error.
+
+These records will be examined to determine whether the optimization process converges, whether any loss component dominates the training process, and whether the model exhibits instability or stagnation. The recorded training history will also support the convergence analysis described in Section~\ref{sec:data_analysis}.
+
+\subsection{Computational Environment}
+
+The models will be implemented in Python using PyTorch and DeepXDE. Automatic differentiation will be used to calculate the derivatives required for evaluating the residuals of the Shallow Water Equations.
+
+The computational environment, including the processor, available memory, graphics processing unit (GPU), Python version, and relevant library versions, will be documented. The training time of each experimental run will also be recorded to support the analysis of computational cost.
+
 
 \section{Model Validation and Evaluation}
+\label{sec:model_evaluation}
 
-The developed SWE-based PINN will be evaluated to determine its accuracy, convergence behavior, and physical consistency.
+This section defines the quantities that will be used to assess the approximation accuracy, convergence behavior, and physical consistency of the trained PINN. The evaluation will distinguish between comparisons against numerical reference solutions and comparisons against available historical flood observations.
 
-The evaluation will consider the following metrics:
+\subsection{Reference Data and Test Set}
+
+The primary reference for evaluating the approximation accuracy of the PINN will be the numerical solution generated using the Finite Volume Method described in Section~\ref{sec:classical_method}. The PINN and FVM will be evaluated at the same spatial and temporal points under identical initial conditions, boundary conditions, and rainfall inputs.
+
+The FVM-generated reference solutions will be used to evaluate the predicted water depth and horizontal velocities. Agreement with the FVM solution will indicate how closely the PINN approximates the numerical solution of the Shallow Water Equations. However, since the FVM solution is also a numerical model output, agreement with it does not independently establish accuracy under actual flood conditions.
+
+The historical flood incident records provided by Pasig City DRRMO will be used as supplementary observational information where the reported locations and water levels can be reliably interpreted. Since corresponding event timestamps and spatial coordinates are not consistently available, these records will not automatically be treated as a quantitative testing set.
+
+Observed velocity measurements are not currently available. Therefore, the predicted horizontal velocities $\hat{u}$ and $\hat{v}$ will be evaluated against the corresponding FVM reference solutions only.
+
+\subsection{Approximation Error Metrics}
+
+For each predicted variable $q \in \{h,u,v\}$, let $\hat{q}^{(i)}$ be the PINN prediction and $q_{\mathrm{ref}}^{(i)}$ the corresponding FVM reference value at the $i$-th of $N$ evaluation points. Let $\bar{q}_{\mathrm{ref}}$ denote the mean of the reference values. The following metrics will be computed.
 
 \begin{itemize}
-    \item \textbf{Root Mean Square Error (RMSE):} Measures the average magnitude of prediction errors while giving greater weight to larger errors.
-    
-    \item \textbf{Mean Absolute Error (MAE):} Measures the average absolute difference between predicted and reference values.
-    
-    \item \textbf{Coefficient of Determination ($R^2$):} Measures how well the model explains the variation in the reference data, where appropriate.
-    
-    \item \textbf{Physics-Based Residual Error:} Measures the extent to which the predicted solutions satisfy the governing Shallow Water Equations.
-    
-    \item \textbf{Convergence Analysis:} Examines the behavior of the model's loss function and approximation error throughout the training process.
+    \item \textbf{Root Mean Square Error (RMSE):} measures the average magnitude of prediction errors while giving greater weight to larger errors.
+    \begin{equation}
+    \mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\hat{q}^{(i)} - q_{\mathrm{ref}}^{(i)}\right)^2}
+    \label{eq:rmse}
+    \end{equation}
+
+    \item \textbf{Mean Absolute Error (MAE):} measures the average absolute difference between predicted and reference values.
+    \begin{equation}
+    \mathrm{MAE} = \frac{1}{N}\sum_{i=1}^{N}\left|\hat{q}^{(i)} - q_{\mathrm{ref}}^{(i)}\right|
+    \label{eq:mae}
+    \end{equation}
+
+    \item \textbf{Relative $L^2$ Error:} measures the error relative to the magnitude of the reference solution.
+    \begin{equation}
+    E_{L^2} = \frac{\left\|\hat{q} - q_{\mathrm{ref}}\right\|_2}{\left\|q_{\mathrm{ref}}\right\|_2}
+    \label{eq:rell2}
+    \end{equation}
+
+    \item \textbf{Coefficient of Determination ($R^2$):} measures how well the predicted values explain the variation in the reference data, where appropriate.
+    \begin{equation}
+    R^2 = 1 - \frac{\sum_{i=1}^{N}\left(q_{\mathrm{ref}}^{(i)} - \hat{q}^{(i)}\right)^2}{\sum_{i=1}^{N}\left(q_{\mathrm{ref}}^{(i)} - \bar{q}_{\mathrm{ref}}\right)^2}
+    \label{eq:r2}
+    \end{equation}
 \end{itemize}
 
-The PINN predictions will be compared with available measured observations or numerical solutions obtained using a classical method for solving the Shallow Water Equations.
+These metrics will be calculated using values expressed in their original physical units. The relative $L^2$ error will be interpreted carefully when the reference solution has a norm close to zero.
+
+\subsection{Physical Consistency Metrics}
+
+\begin{itemize}
+    \item \textbf{Physics-Based Residual Error:} measures the extent to which the predicted solution satisfies the governing Shallow Water Equations. It uses the residuals $r_h$, $r_u$, and $r_v$ defined in Section~\ref{subsec:physics_constraints}, evaluated on a set of $N_f'$ test collocation points that were not used during training:
+    \begin{equation}
+    \mathcal{R}_{\mathrm{PDE}} = \frac{1}{N_f'}\sum_{i=1}^{N_f'}\left[\left(r_h^{(i)}\right)^2 + \left(r_u^{(i)}\right)^2 + \left(r_v^{(i)}\right)^2\right].
+    \label{eq:residual_error}
+    \end{equation}
+
+    \item \textbf{Mass-Balance Error:} measures how well the predicted solution conserves water mass over the computational domain $\Omega$. Let $V(t)=\int_{\Omega}\hat{h}\,dA$ be the total predicted water volume. The discrepancy between the predicted volume change and the expected volume change is calculated as
+    \begin{equation}
+    E_{\mathrm{mass}}(t) = \left| V(t) - V(0) - \int_0^t \left[ \int_{\Omega}(R-D)\,dA - \oint_{\partial\Omega} \hat{h}\,(\hat{\mathbf{u}}\cdot\mathbf{n})\,ds \right] d\tau \right|,
+    \label{eq:mass_balance}
+    \end{equation}
+    where $\hat{\mathbf{u}}=(\hat{u},\hat{v})$ and $\mathbf{n}$ is the outward unit normal on the boundary $\partial\Omega$. If drainage is not represented in the final formulation, $D$ will be set to zero. A small mass-balance error indicates that the predicted solution approximately satisfies the conservation of water mass.
+\end{itemize}
+
+\subsection{Convergence Measures}
+
+The convergence behavior of the PINN will be examined through the evolution of the total loss, its individual components, and the validation error over the training iterations. These quantities will be plotted to determine whether the optimization process approaches a stable solution.
+
+The approximation behavior will also be examined by comparing the error metrics obtained from different numbers of collocation points and, where applicable, different network configurations. For the classical numerical method, convergence will be evaluated through mesh refinement as described in Section~\ref{sec:classical_method}.
+
+\subsection{Computational Cost (Supplementary)}
+
+The training time and prediction time of the PINN and the execution time of the classical numerical method will be recorded as supplementary measures. Computational cost will not serve as the primary basis of comparison, since the main objectives of the study concern approximation accuracy, convergence behavior, and physical consistency.
+
 
 \section{Data Analysis Procedure}
+\label{sec:data_analysis}
 
-The results generated by the proposed model will be analyzed using quantitative and numerical methods.
-
-The analysis will focus on the following:
+This section describes how the results produced by the procedures in Sections~\ref{sec:model_training} and~\ref{sec:model_evaluation} will be analyzed. The analysis will be quantitative and numerical and will follow the specific objectives of the study.
 
 \begin{enumerate}
-    \item Examining the convergence behavior of the PINN during training.
-    
-    \item Measuring the approximation error between the predicted and reference solutions.
-    
-    \item Evaluating the physical consistency of the predicted water depth and velocity using the governing equations.
-    
-    \item Comparing the performance of the PINN with a classical numerical method.
-    
-    \item Interpreting the results to determine the effectiveness and limitations of the proposed model for flood prediction.
+    \item \textbf{Convergence analysis.}
+    The recorded loss components and validation error will be plotted against the training iterations to examine the convergence behavior of the PINN. Results from repeated runs using different random seeds will be summarized using their mean and standard deviation to assess the consistency of the training process.
+
+    \item \textbf{Approximation error analysis.}
+    The RMSE, MAE, relative $L^2$ error, and, where appropriate, $R^2$ will be computed to evaluate the PINN against the FVM-generated reference solutions. The analysis will cover water depth and horizontal velocities at corresponding spatial and temporal evaluation points. Difference plots and time-series comparisons will be used to identify regions and periods where the PINN differs from the numerical reference solution.
+
+    \item \textbf{Physical consistency analysis.}
+    The physics-based residual error $\mathcal{R}_{\mathrm{PDE}}$ and mass-balance error $E_{\mathrm{mass}}(t)$ will be calculated to assess how closely the PINN satisfies the governing equations and conservation of mass. The spatial distribution of the residuals will also be examined to identify regions where the governing equations are least satisfied.
+
+    \item \textbf{Comparison with the classical numerical method.}
+    The approximation errors of the PINN will be compared with the FVM reference solutions under identical computational conditions. The results will be presented using tables and graphical comparisons. The interpretation will be limited to the numerical configurations and conditions examined in the study.
+
+    \item \textbf{Analysis of historical flood records.}
+    The available flood incident records from Pasig City DRRMO will be summarized according to their reported locations and estimated water levels. The records will be used to describe the historical flood conditions represented in the available dataset. Quantitative comparison with model predictions will only be performed when reliable spatial and temporal correspondence can be established.
+
+    \item \textbf{Sensitivity analysis.}
+    The effects of selected model configurations, including the number of collocation points and loss-component weights, will be examined to determine their influence on approximation accuracy, convergence, and physical consistency.
+
+    \item \textbf{Interpretation.}
+    The results will be interpreted in relation to the objectives of the study. The approximation accuracy of the PINN will be assessed based on its errors relative to the FVM reference solutions, while its physical consistency will be assessed using the governing-equation residuals and mass-balance error. The limitations associated with incomplete historical records, unavailable terrain data, and the assumptions of the numerical model will be considered when discussing the findings.
 \end{enumerate}
 
-The findings will be presented using appropriate tables, graphs, and other visual representations to support the interpretation of the model's performance.
+The findings will be presented using tables of error metrics, plots of training and validation histories, contour maps of the predicted $\hat{h}$, $\hat{u}$, and $\hat{v}$, and graphical representations of the approximation errors and physics-based residuals. Time-series comparisons will also be presented at selected locations within the computational domain.
