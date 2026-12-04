@@ -1,19 +1,16 @@
-
 \chapter{Research Methodology}
-
-\label{chap:methodology}
 
 This chapter presents the research methodology that will be followed in developing and evaluating the Shallow Water Equation-based Physics-Informed Neural Network (SWE-based PINN) for flood prediction in a selected study area in the Philippines. It discusses the research design, study location, data sources, model parameters, mathematical formulation, neural network architecture, data preprocessing, training procedure, validation methods, and data analysis procedures.
 
 \section{Research Methodology}
 
-This study will use mathematical modeling and computational methods to develop a Physics-Informed Neural Network (PINN) that incorporates the two-dimensional, depth-averaged Shallow Water Equations (SWE) to model floodwater movement. The proposed model will incorporate the physical laws governing water flow into the neural network training process to predict water depth in selected areas in Pasig City, Philippines.
+This study will employ computational methods and model development to implement a Physics-Informed Neural Network (PINN) based on the two-dimensional, depth-averaged Shallow Water Equations (SWE). The proposed model will incorporate the physical laws governing water flow into the neural network training process to predict water depth and horizontal water velocities in selected areas of Pasig City, Philippines.
 
 The proposed model will consider rainfall as a water source and drainage as a water removal term in the continuity equation. This will allow the researchers to account for the contribution of precipitation and the removal of surface water through drainage systems. The model will also consider terrain elevation and friction effects in representing the movement of floodwater.
 
 The researchers intend to implement the SWE-based PINN using Python, PyTorch, and DeepXDE. Automatic differentiation will be utilized to calculate the partial derivatives required to construct the physics-based residuals of the governing equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
 
-The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. Its prediction performance will also be compared with a Long Short-Term Memory (LSTM) model, which will serve as a baseline using historical rainfall and flood observations. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
+The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. Its numerical approximation will also be compared with a classical numerical solution obtained using the Finite Volume Method (FVM). The FVM will serve as the numerical reference method for assessing the approximation of the proposed SWE-based PINN. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
 
 
 \section{Research Design}
@@ -22,9 +19,11 @@ This study will utilize a quantitative, computational, and model-development res
 
 The research will begin with the identification and collection of relevant rainfall, geographical, hydrological, and drainage-related data for the selected study area. The collected datasets will undergo preprocessing to ensure their suitability for mathematical computation and neural network training.
 
-Following data preparation, the researchers will formulate the governing Shallow Water Equations, incorporating rainfall and drainage into the continuity equation. The proposed PINN will then be developed to approximate water depth and horizontal water velocities using the selected input variables. The governing equations will be incorporated into the network through automatic differentiation and physics-based residuals. Initial and boundary conditions will also be established based on available geographical and hydrological information.
+Following data preparation, the researchers will formulate the governing Shallow Water Equations, incorporating rainfall and drainage into the continuity equation. Terrain elevation and friction effects will also be considered in the momentum equations. The proposed PINN will then be developed to approximate water depth and horizontal water velocities using the selected input variables. The governing equations will be incorporated into the network through automatic differentiation and physics-based residuals. Initial and boundary conditions will also be established based on available geographical and hydrological information.
 
-An LSTM model will also be considered as a baseline for comparison using historical rainfall and flood observations. The performance of the proposed models will be assessed using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE). The researchers will additionally examine the PDE residual errors and convergence behavior of the PINN to evaluate its physical consistency and training performance.
+The Finite Volume Method will also be implemented to obtain a numerical reference solution of the Shallow Water Equations. The method will involve the discretization of the computational domain into finite control volumes and the numerical calculation of fluxes across their boundaries. The resulting numerical solutions will be used as reference values for evaluating the approximation of the SWE-based PINN under corresponding simulation conditions.
+
+The performance of the proposed model will be assessed using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE), where applicable reference values are available. The researchers will additionally examine the PDE residual errors and convergence behavior of the PINN to evaluate its physical consistency and training performance. The numerical results obtained through the FVM and the predictions of the PINN will also be compared to examine their agreement.
 
 The results will be analyzed to determine the potential of the proposed SWE-based PINN for flood prediction in the selected study area. All model configurations, procedures, and comparisons will remain subject to the availability of the required datasets and the final specifications of the study.
 
@@ -40,7 +39,7 @@ The final study area, period coverage, and extent of the simulation domain will 
 
 \section{Sources of Data}
 
-The study will utilize secondary data obtained from relevant government agencies, public databases, and other reliable sources. These datasets will provide the geographical, meteorological, hydrological, and drainage-related information required for the development, training, and evaluation of the proposed SWE-based PINN.
+The study will utilize secondary data obtained from relevant government agencies, public databases, and other reliable sources. These datasets will provide the geographical, meteorological, hydrological, and drainage-related information required for the development, training, and evaluation of the proposed SWE-based PINN and the numerical implementation of the Shallow Water Equations.
 
 The potential data requirements and sources include the following:
 
@@ -62,6 +61,7 @@ The final selection of datasets will depend on their availability, accessibility
 
 
 \section{Model Parameters, Variables, and Initial/Boundary Conditions}
+\label{sec:model_parameters}
 
 This section identifies the variables and physical parameters that will be considered in formulating and implementing the proposed SWE-based PINN. The model will utilize spatial, temporal, rainfall, terrain, and drainage-related information to approximate water depth and horizontal water velocities within the selected study area.
 
@@ -84,9 +84,9 @@ This section identifies the variables and physical parameters that will be consi
 \begin{itemize}
     \item \textbf{Water Depth ($h(x,y,t)$):} The depth of water at a given spatial location and time.
 
-    \item \textbf{Horizontal Water Velocity ($u(x,y,t)$):} The velocity component describing water movement in the x-direction.
+    \item \textbf{Horizontal Water Velocity ($u(x,y,t)$):} The velocity component describing water movement in the $x$-direction.
 
-    \item \textbf{Horizontal Water Velocity ($v(x,y,t)$):} The velocity component describing water movement in the y-direction.
+    \item \textbf{Horizontal Water Velocity ($v(x,y,t)$):} The velocity component describing water movement in the $y$-direction.
 \end{itemize}
 
 \textbf{Physical Parameters.} The governing equations will include gravitational acceleration ($g$), terrain elevation ($z$), and friction source terms ($S_{fx}$ and $S_{fy}$), which represent the effects of friction on water movement in the horizontal directions. Other physical and numerical parameters required by the mathematical formulation will be determined based on the selected model configuration and available data.
@@ -104,7 +104,7 @@ The continuity equation, which represents the conservation of mass, will be form
 
 where $R$ represents rainfall entering the surface-water system, while $D$ represents the proposed drainage removal rate. The drainage term will be incorporated as a negative source term to account for the removal of surface water.
 
-The momentum equation in the x-direction will be expressed as:
+The momentum equation in the $x$-direction will be expressed as:
 
 \[
 \frac{\partial(hu)}{\partial t}
@@ -114,7 +114,7 @@ The momentum equation in the x-direction will be expressed as:
 =-gh\frac{\partial z}{\partial x}+S_{fx}
 \]
 
-Similarly, the momentum equation in the y-direction will be expressed as:
+Similarly, the momentum equation in the $y$-direction will be expressed as:
 
 \[
 \frac{\partial(hv)}{\partial t}
@@ -125,6 +125,69 @@ Similarly, the momentum equation in the y-direction will be expressed as:
 \]
 
 These equations will describe the movement of water in the horizontal directions, considering changes in momentum, gravitational effects, terrain slope, and friction.
+
+\textbf{Finite Volume Method Formulation.}\label{sec:classical_method} The Finite Volume Method (FVM) will be used to obtain a numerical reference solution of the Shallow Water Equations. It is based on the conservation of physical quantities within finite control volumes in the computational domain. The method will be used to approximate the changes in water depth and horizontal water velocities over space and time. Dasallas et al. (2022) applied finite volume schemes in solving the two-dimensional Shallow Water Equations for flood modeling in the Marikina-Pasig River Basin.
+
+For the numerical implementation, the governing equations may be expressed in conservative vector form as:
+
+\[
+\frac{\partial \mathbf{U}}{\partial t}
++\frac{\partial \mathbf{F}(\mathbf{U})}{\partial x}
++\frac{\partial \mathbf{G}(\mathbf{U})}{\partial y}
+=\mathbf{S}
+\]
+
+where the conserved variables, flux vectors, and source terms are defined as:
+
+\[
+\mathbf{U}=
+\begin{bmatrix}
+h\\
+hu\\
+hv
+\end{bmatrix},
+\qquad
+\mathbf{F}(\mathbf{U})=
+\begin{bmatrix}
+hu\\
+hu^2+\frac{1}{2}gh^2\\
+huv
+\end{bmatrix}
+\]
+
+\[
+\mathbf{G}(\mathbf{U})=
+\begin{bmatrix}
+hv\\
+huv\\
+hv^2+\frac{1}{2}gh^2
+\end{bmatrix}
+\]
+
+\[
+\mathbf{S}=
+\begin{bmatrix}
+R-D\\
+-gh\frac{\partial z}{\partial x}+S_{fx}\\
+-gh\frac{\partial z}{\partial y}+S_{fy}
+\end{bmatrix}
+\]
+
+where $\mathbf{U}$ represents the conserved variables, $\mathbf{F}(\mathbf{U})$ and $\mathbf{G}(\mathbf{U})$ represent the fluxes in the $x$- and $y$-directions, respectively, and $\mathbf{S}$ represents the source terms, including rainfall, drainage removal, terrain slope, and friction.
+
+\textbf{Spatial Discretization.} The selected study area will be divided into finite control volumes using a computational grid or mesh. The governing equations will be integrated over each control volume to represent the changes in the conserved quantities within it. The fluxes passing through the boundaries of each control volume will be calculated to account for the movement of water and momentum between neighboring cells. The grid configuration will be determined based on the spatial extent of the study area and the resolution of the available geographical data, particularly the Digital Elevation Model.
+
+\textbf{Temporal Discretization.} The time-dependent terms of the Shallow Water Equations will be discretized to calculate the changes in water depth and horizontal velocities over successive time steps. The numerical solution will be advanced from the initial time to the end of the simulation period using a selected time-integration scheme. The specific scheme will be determined based on the requirements of the numerical implementation.
+
+\textbf{Numerical Flux Scheme.} Numerical fluxes will be calculated at the interfaces between neighboring control volumes to approximate the movement of water and momentum across the computational grid. A suitable numerical flux scheme will be selected to represent the flow of conserved quantities across these interfaces. Its selection will consider the stability and accuracy requirements of the Shallow Water Equations. The specific numerical flux scheme used will be identified in the final implementation.
+
+\textbf{Grid or Mesh Resolution.} The spatial resolution of the computational grid will determine the size of the control volumes used in the numerical simulation. The selected resolution will consider the available DEM resolution, the extent of the study area, and the computational resources required for the simulation. The final grid dimensions and cell sizes will be documented based on the actual numerical implementation.
+
+\textbf{Time-Step Selection.} The time step will determine the interval at which the numerical solution is updated. Its selection will consider the spatial resolution and stability requirements of the numerical scheme. If an explicit time-integration method is used, the time step will be evaluated based on the applicable Courant--Friedrichs--Lewy (CFL) stability condition. The final time-step value will be established during implementation.
+
+\textbf{Initial and Boundary Conditions for the FVM.} The FVM implementation will use initial and boundary conditions consistent with those established for the SWE-based PINN. Initial water depth and horizontal velocities will be assigned to the control volumes at the beginning of the simulation. Boundary conditions will be applied along the edges of the computational domain to represent the appropriate inflow, outflow, or no-flow conditions based on the geographical and hydrological characteristics of the selected area.
+
+\textbf{Mesh Refinement Procedure.} Mesh refinement will be considered to examine the effect of spatial resolution on the numerical solution. Numerical simulations may be performed using different grid resolutions while maintaining the same governing equations, simulation period, and relevant conditions. The resulting water-depth and velocity approximations will be examined to determine whether further refinement produces substantial changes in the numerical results. This procedure will help assess the sensitivity of the FVM solution to the selected mesh resolution.
 
 \textbf{Initial Conditions.} Initial conditions will define the water depth and horizontal velocities within the selected study area at the beginning of the simulation, or $t=0$. These conditions will be represented mathematically as:
 
@@ -146,12 +209,9 @@ where $h_0(x,y)$ represents the initial water depth, while $u_0(x,y)$ and $v_0(x
 
 The specific boundary types and their corresponding mathematical expressions will be determined after identifying the study area and examining the available hydrological and geographical data.
 
-The final values and formulations of the model variables, physical parameters, initial conditions, and boundary conditions will depend on the selected study area and the datasets that can be obtained. Any assumptions made due to data limitations will be identified and considered when interpreting the results of the proposed model.
+\textbf{Numerical Comparison.} The numerical results obtained through the FVM will serve as a reference for evaluating the SWE-based PINN. The comparison will consider corresponding spatial locations, simulation times, rainfall and drainage inputs, terrain characteristics, friction terms, initial conditions, and boundary conditions. Water depth and horizontal velocity predictions from both methods will be examined using applicable error measures, including RMSE and MAE. The results will also be considered alongside the PINN's PDE residual errors and convergence behavior to assess its numerical approximation and consistency with the governing Shallow Water Equations.
 
-
-% ==========================================
-% 3.6 MATHEMATICAL MODEL FORMULATION
-% ==========================================
+The final values and formulations of the model variables, physical parameters, numerical settings, initial conditions, and boundary conditions will depend on the selected study area and the datasets that can be obtained. Any assumptions made due to data limitations will be identified and considered when interpreting the results of the proposed model.
 
 \section{Mathematical Model Formulation}
 \label{sec:mathematical_model}
