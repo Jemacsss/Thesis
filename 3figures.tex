@@ -9,7 +9,7 @@ This study will employ computational methods and model development to implement 
 
 The proposed model will consider rainfall as a water source and drainage as a water removal term in the continuity equation. This will allow the researchers to account for the contribution of precipitation and the removal of surface water through drainage systems. The model will also consider terrain elevation and friction effects in representing the movement of floodwater.
 
-The researchers intend to implement the SWE-based PINN using Python, PyTorch, and DeepXDE. Automatic differentiation will be utilized to calculate the partial derivatives required to construct the physics-based residuals of the governing equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
+The researchers intend to implement the SWE-based PINN in Python using DeepXDE with PyTorch explicitly selected as its computational backend. DeepXDE will organize the PINN problem, including the computational domain, collocation points, initial and boundary conditions, and loss function. PyTorch will perform the neural-network computations and automatic differentiation required to evaluate the custom residuals of the governing Shallow Water Equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
 
 The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. Its numerical approximation will also be compared with a classical numerical solution obtained using the Finite Volume Method (FVM). The FVM will serve as the numerical reference method for assessing the approximation of the proposed SWE-based PINN. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
 
@@ -466,6 +466,42 @@ where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$ represent the 
 
 The specific boundary conditions will be determined based on the geographical extent of the study area, available river or drainage information, and the selected flood scenario.
 
+\subsection{Unit Consistency and Nondimensionalization}
+All physical quantities used in the model will be expressed in the International System of Units (SI) in order to preserve dimensional consistency in the Shallow Water Equations. Time will be expressed in seconds (s), while spatial variables, such as the horizontal coordinates and water depth, will be expressed in meters (m). Meters per second (m/s) will be used to express the horizontal velocity components.
+
+Rainfall and drainage inputs will be changed into their equivalent rates of water depth per unit time, expressed in meters per second (m/s), before being incorporated into the governing equations. When rainfall data are provided in millimeters per day, the changes will be performed using
+
+\[
+R_{\mathrm{m/s}} =
+\frac{R_{\mathrm{mm/day}}\times 10^{-3}}{86400},
+\]
+
+where \(R_{\mathrm{mm/day}}\) represents the rainfall rate in millimeters per day. For rainfall data reported as an accumulated depth over a known time interval, the rainfall rate will be calculated by converting the accumulated depth from millimeters to meters and dividing it by the corresponding interval duration in seconds. The same unit-consistency requirement will be applied to drainage inputs.
+
+For the numerical implementation, the model will use the following characteristic scales: a characteristic length \(L_0\), a characteristic time \(T_0\), and a characteristic water depth \(H_0\). These scales will be selected based on the dimensions of the computational domain, the simulation period, and the representative water-depth range of the study area. The corresponding dimensionless variables are defined as
+
+\[
+x^*=\frac{x}{L_0}, \qquad
+y^*=\frac{y}{L_0}, \qquad
+t^*=\frac{t}{T_0}, \qquad
+h^*=\frac{h}{H_0}.
+\]
+
+The characteristic velocity scale is defined as
+
+\[
+U_0=\frac{L_0}{T_0},
+\]
+
+and the dimensionless velocity components are
+
+\[
+u^*=\frac{u}{U_0}, \qquad
+v^*=\frac{v}{U_0}.
+\]
+
+These characteristic scales provide a consistent basis for expressing the governing equations and their physical variables in dimensionless form. Their numerical values will be established once the computational domain, simulation duration, and representative hydraulic conditions have been determined. Regardless of whether the equations are implemented in dimensional or dimensionless form, all quantities and terms in the governing equations must remain dimensionally consistent.
+
 
 \section{PINN Model Architecture}
 \label{sec:pinn_architecture}
@@ -784,39 +820,37 @@ This section describes the training procedure of the SWE-based PINN. The network
 
 \subsection{Parameter Initialization}
 
-The weights of the network will be initialized using Glorot (Xavier) initialization, while the biases will initially be set to zero. To support reproducibility, the random seed will be fixed for each experimental run. Training will initially be repeated using five different random seeds to examine the consistency of the results.
-
-The performance metrics obtained from the repeated runs will be summarized using their mean and standard deviation.
+The weights of the network will be initialized using Glorot (Xavier) initialization, while the biases will initially be set to zero. A fixed random seed will be used for the primary experiment so that the model configuration can be reproduced. The primary evaluation will be based on this run. If computational resources permit, one additional run using a different random seed may be conducted as a supplementary check of training consistency. Repeated runs will not be treated as a full multi-seed experimental study.
 
 \subsection{Selection of Collocation Points}
 
-The governing equations will be enforced at collocation points sampled from the space-time computational domain. Sobol quasi-random sampling will initially be used to distribute the points throughout the domain.
+The governing equations will be enforced at collocation points sampled from the space-time computational domain. Sobol quasi-random sampling will be used as the primary method for distributing points throughout the domain.
 
-An initial configuration of 10,000 interior collocation points will be considered for evaluating the physics-based residuals. Initial-condition and boundary-condition points will initially be set to 2,000 points each, distributed across their corresponding spatial and temporal regions.
+An initial configuration of 10,000 interior collocation points will be used as the baseline setting for evaluating the physics-based residuals. Initial-condition and boundary-condition points will initially be set to 2,000 points each, distributed across their corresponding spatial and temporal regions. These values are preliminary settings and may be adjusted after the computational domain and available data have been finalized. The final number and distribution of points will be documented.
 
-The sensitivity of the PINN to the number of interior collocation points will be examined using configurations of 5,000, 10,000, and 20,000 points. If large residuals are observed in regions with steep solution gradients, additional collocation points may be allocated to those regions. The final number and distribution of points will be documented. The placement of collocation points is an important consideration in PINN training \cite{raissi2019}.
+To keep the experimental design manageable, a limited comparison with one alternative interior collocation configuration (for example, 5,000 points) may be conducted if computational resources permit. The study will not require a three-configuration collocation experiment or adaptive resampling. The placement of collocation points remains an important consideration in PINN training \cite{raissi2019}.
 
 \subsection{Optimization Algorithm}
 
 The network parameters $\theta$ will be updated by minimizing the composite loss function $\mathcal{L}_{\mathrm{total}}$ in Equation~\eqref{eq:total_loss} using gradient-based optimization.
 
-The Adam optimizer will initially be used with a learning rate of $0.001$. Training will be conducted for a maximum of 50,000 iterations, subject to the computational resources available. The learning rate may be reduced during training if the loss reaches a plateau.
+The Adam optimizer will be used with an initial learning rate of $0.001$. A maximum of 50,000 iterations will serve as the upper training limit rather than a required number of iterations. The actual number of iterations will depend on the behavior of the training and validation losses and the available computational resources. The learning rate may be reduced if the loss reaches a sustained plateau.
 
-Training may be terminated earlier if the validation error and total loss no longer show meaningful improvement. If computationally feasible, the Adam optimizer may be followed by the L-BFGS quasi-Newton method to refine the solution.
+Training may be terminated earlier if the validation error and total loss no longer show meaningful improvement. The primary training procedure will use Adam only; an additional L-BFGS optimization stage will not be required. This keeps the optimization procedure consistent with the selected DeepXDE-PyTorch implementation and limits the computational demands of the study.
 
 \subsection{Weighting of the Loss Components}
 
-The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of the different components of the composite loss function. Since these components may differ in numerical magnitude, their initial weights will be selected to prevent one component from dominating the optimization process.
+The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of the different components of the composite loss function. Initial values will be selected during preliminary model setup, taking into account the numerical magnitudes of the loss components.
 
 The physics-based loss consists of residuals from the continuity equation and the two momentum equations. Since these residuals have different physical units and numerical magnitudes, they will be normalized or nondimensionalized before being combined into the physics-based loss function.
 
-The loss components will be monitored throughout training, and their weights may be adjusted based on their relative magnitudes and the validation results. The final values and normalization procedure used in the experiments will be reported to ensure reproducibility. The sensitivity of PINN performance to loss weighting has been discussed in previous studies \cite{raissi2019,tian2025}.
+The selected loss weights and normalization procedure will be fixed for the primary experiment and reported to support reproducibility. The loss components will be monitored during training, but a separate loss-weight sensitivity experiment or repeated adjustment of the weights will not be required in the main study.
 
 \subsection{Hyperparameter Selection}
 
-The hyperparameters of the PINN, including the learning rate, loss weights, and number of collocation points, will be selected through an initial random search using the validation set. A limited number of configurations will be examined based on the available computational resources.
+The PINN hyperparameters, including the learning rate, loss weights, and number of collocation points, will be established during preliminary model setup using the mathematical formulation, available data, and computational resources as guides. An extensive random or grid search will not be conducted. The selected configuration will be fixed before the final evaluation.
 
-The selected configuration will be evaluated using the validation results, while the testing set will remain unused during hyperparameter selection. This procedure will help prevent information from the final evaluation data from influencing the model configuration.
+The validation set will be used to monitor training and determine whether further optimization produces meaningful improvement. The testing set will remain unused during model development and will be reserved for the final evaluation. This procedure will reduce the computational demands of model selection and help prevent information from the final evaluation data from influencing the model configuration.
 
 \subsection{Monitoring of Training}
 
@@ -828,9 +862,9 @@ These records will be examined to determine whether the optimization process con
 
 \subsection{Computational Environment}
 
-The models will be implemented in Python using PyTorch and DeepXDE. Automatic differentiation will be used to calculate the derivatives required for evaluating the residuals of the Shallow Water Equations.
+The PINN will be implemented in Python using DeepXDE with the PyTorch backend. The PyTorch backend will be selected explicitly before DeepXDE is imported by setting the environment variable \texttt{DDE\_BACKEND=pytorch}. DeepXDE will define the PINN training problem and organize the collocation points, conditions, and loss components, while PyTorch will perform the neural-network computations and automatic differentiation used to evaluate the custom Shallow Water Equation residuals. The primary optimization procedure will use the Adam optimizer.
 
-The computational environment, including the processor, available memory, graphics processing unit (GPU), Python version, and relevant library versions, will be documented. The training time of each experimental run will also be recorded to support the analysis of computational cost.
+The computational environment, including the processor, available memory, graphics processing unit (GPU), Python version, and relevant library versions, will be documented. The training time of the primary experiment will also be recorded to support the description of computational cost.
 
 
 \section{Model Validation and Evaluation}
@@ -908,9 +942,9 @@ These metrics will be calculated using values expressed in their original physic
 
 The convergence behavior of the PINN and the FVM will be examined through three related but distinct procedures.
 
-\textbf{PINN Training Convergence.} The training convergence of the PINN will be examined through the evolution of the total loss, its individual components, and the validation error over the training iterations. These quantities will be plotted to determine whether the optimization process approaches a stable solution. Results from repeated runs using different random seeds will also be examined to assess the consistency of the training process.
+\textbf{PINN Training Convergence.} The training convergence of the PINN will be examined through the evolution of the total loss, its individual components, and the validation error over the training iterations. These quantities will be plotted to determine whether the optimization process approaches a stable solution. The primary run will use a fixed random seed. If an additional run is feasible, its results will be reported separately as a supplementary check rather than as a required multi-seed analysis.
 
-\textbf{PINN Approximation Convergence.} The approximation convergence of the PINN will be examined by comparing the error metrics obtained from different numbers of collocation points and, where applicable, different network configurations. The corresponding approximation errors will be calculated against the FVM reference solution using the same spatial and temporal evaluation points. The analysis will determine whether changes in the number of collocation points or network configurations produce improvements in approximation accuracy. A decrease in training loss or an increase in the number of collocation points will not automatically be interpreted as evidence of improved approximation accuracy.
+\textbf{PINN Approximation Convergence.} The approximation behavior of the PINN will primarily be evaluated using the selected baseline collocation configuration. If computational resources permit, one alternative collocation configuration may be tested and compared with the baseline using the same spatial and temporal evaluation points. This limited comparison will indicate whether the selected collocation-point count has a noticeable effect on approximation accuracy. A decrease in training loss or an increase in the number of collocation points will not automatically be interpreted as evidence of improved approximation accuracy.
 
 \textbf{FVM Mesh Convergence.} The numerical convergence of the FVM will be examined by comparing the computed solutions across progressively refined meshes. The water-depth and velocity solutions obtained at different mesh resolutions will be evaluated at common spatial and temporal points. The changes between successive mesh resolutions will be examined to determine whether further refinement produces sufficiently small differences in the numerical solution. The mesh refinement results will be documented before the FVM solution is used as the primary reference for evaluating the PINN.
 
@@ -930,13 +964,11 @@ This section describes how the results produced by the procedures in Sections~\r
 
     The recorded total loss, individual loss components, and validation error will be plotted against the training iterations to examine the convergence behavior of the PINN. The plots will be analyzed to determine whether the optimization process approaches a stable solution, whether any loss component dominates the training process, and whether the model exhibits instability or stagnation.
 
-    Results from repeated runs using different random seeds will be summarized using their mean and standard deviation to assess the consistency of the training process.
+    The primary run will be analyzed using its recorded training history. If a supplementary run with a different random seed is completed, its results will be compared descriptively with the primary run; mean and standard deviation across multiple seeds will not be required.
 
     \item \textbf{PINN approximation convergence analysis.}
 
-    The approximation errors obtained from different numbers of collocation points and, where applicable, different network configurations will be compared. The RMSE, MAE, relative $L^2$ error, and, where appropriate, $R^2$ will be examined to determine how changes in the model configuration affect the approximation of the FVM reference solution.
-
-    The analysis will consider whether changes in the number of collocation points or network configurations correspond to improvements in approximation accuracy and physical consistency. The results will not assume that approximation error necessarily decreases as the number of collocation points or network size increases.
+    The approximation error of the primary PINN configuration will be calculated against the FVM reference solution using the RMSE, MAE, relative $L^2$ error, and, where appropriate, $R^2$. If the optional alternative collocation configuration is completed, its error metrics will be compared with those of the baseline using the same evaluation points. The results will not assume that approximation error necessarily decreases as the number of collocation points increases.
 
     \item \textbf{FVM mesh convergence analysis.}
 
@@ -966,11 +998,9 @@ This section describes how the results produced by the procedures in Sections~\r
 
     \item \textbf{Sensitivity analysis.}
 
-    The effects of selected model configurations, including the number of collocation points and loss-component weights, will be examined to determine their influence on approximation accuracy, convergence, and physical consistency.
+    A limited sensitivity check may be conducted by comparing the baseline collocation-point configuration with one alternative configuration, while keeping the network architecture, optimizer, loss weights, and other training settings unchanged. This comparison will be performed only if computational resources permit. Loss-weight variation and an extensive hyperparameter search will not be included in the required experimental design.
 
-    Each selected parameter will be varied while the other relevant model settings are kept consistent. The resulting changes in the evaluation metrics will be compared to identify which configurations have a noticeable influence on model performance.
-
-    This procedure will be distinguished from hyperparameter selection. Hyperparameter selection will identify the configuration used for the final model, whereas sensitivity analysis will examine the effects of changing selected parameters.
+    The purpose of this limited check is to describe whether the selected collocation-point count noticeably affects approximation accuracy and physical residuals. If the additional experiment cannot be completed, the study will report the baseline configuration and identify the absence of a broader sensitivity analysis as a limitation.
 
     \item \textbf{Interpretation.}
 
