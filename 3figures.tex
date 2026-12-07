@@ -9,9 +9,9 @@ This study will employ computational methods and model development to implement 
 
 The proposed model will consider rainfall as a water source and drainage as a water removal term in the continuity equation. This will allow the researchers to account for the contribution of precipitation and the removal of surface water through drainage systems. The model will also consider terrain elevation and friction effects in representing the movement of floodwater.
 
-The researchers intend to implement the SWE-based PINN using Python, PyTorch, and DeepXDE. Automatic differentiation will be utilized to calculate the partial derivatives required to construct the physics-based residuals of the governing equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
+The researchers intend to implement the SWE-based PINN in Python using DeepXDE with PyTorch explicitly selected as its computational backend. DeepXDE will organize the PINN problem, including the computational domain, collocation points, initial and boundary conditions, and loss function. PyTorch will perform the neural-network computations and automatic differentiation required to evaluate the custom residuals of the governing Shallow Water Equations. These residuals will be incorporated into a composite loss function consisting of data loss, physics-based loss, initial condition loss, and boundary condition loss.
 
-The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. Its numerical approximation will also be compared with a classical numerical solution obtained using the Finite Volume Method (FVM). The FVM will serve as the numerical reference method for assessing the approximation of the proposed SWE-based PINN. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
+The proposed model will be evaluated based on its prediction error, convergence behavior, and consistency with the governing physical equations. The data loss of the PINN will use only actual observed flood water-depth measurements that have sufficiently reliable spatial locations and observation times. The Finite Volume Method (FVM) will independently generate a numerical solution of the Shallow Water Equations and will serve exclusively as the reference for evaluating the trained PINN. FVM-generated values will not be incorporated into the PINN training loss or used to select its hyperparameters. The comparison will examine the agreement between the PINN predictions and the FVM numerical solution under corresponding simulation conditions. The specific procedures and model configurations will depend on the availability and suitability of the data obtained for the selected study area.
 
 
 \section{Research Design}
@@ -22,7 +22,7 @@ The research will begin with the identification and collection of relevant rainf
 
 Following data preparation, the researchers will formulate the governing Shallow Water Equations, incorporating rainfall and drainage into the continuity equation. Terrain elevation and friction effects will also be considered in the momentum equations. The proposed PINN will then be developed to approximate water depth and horizontal water velocities using the selected input variables. The governing equations will be incorporated into the network through automatic differentiation and physics-based residuals. Initial and boundary conditions will also be established based on available geographical and hydrological information.
 
-The Finite Volume Method will also be implemented to obtain a numerical reference solution of the Shallow Water Equations. The method will involve the discretization of the computational domain into finite control volumes and the numerical calculation of fluxes across their boundaries. The resulting numerical solutions will be used as reference values for evaluating the approximation of the SWE-based PINN under corresponding simulation conditions.
+The Finite Volume Method will also be implemented independently to obtain a numerical reference solution of the Shallow Water Equations. The method will involve the discretization of the computational domain into finite control volumes and the numerical calculation of fluxes across their boundaries. The FVM implementation will use the same governing equations, physical parameters, rainfall and drainage inputs, terrain representation, initial conditions, and boundary conditions as the PINN. Its generated water-depth and velocity values will be reserved exclusively for post-training evaluation and comparison. These values will not be used as supervised training data, validation data, or as a basis for selecting the PINN hyperparameters.
 
 The performance of the proposed model will be assessed using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE), where applicable reference values are available. The researchers will additionally examine the PDE residual errors and convergence behavior of the PINN to evaluate its physical consistency and training performance. The numerical results obtained through the FVM and the predictions of the PINN will also be compared to examine their agreement.
 
@@ -31,11 +31,13 @@ The results will be analyzed to determine the potential of the proposed SWE-base
 
 \section{Research Locale and Period}
 
-The study will focus on selected areas in Pasig City, Philippines. The area will serve as the spatial domain for the proposed mathematical model, where the movement of surface water will be represented using the Shallow Water Equations.
+The study will be conducted in a selected area within Barangay Manggahan, Pasig City, Philippines. Barangay Manggahan is considered a candidate study area based on the historical flood records provided by the Pasig City Disaster Risk Reduction and Management Office (DRRMO), which identify recurring flood incidents in several locations within the barangay from 2020 to 2025.
 
-The selection of the study area will consider the availability of geographical, rainfall, hydrological, and drainage-related information. These datasets will be necessary for representing the terrain characteristics, rainfall conditions, water movement, and drainage features that may affect flooding within the selected domain.
+The reported locations include Karangalan Village, Metroville, Teachers Village, Magsaysay Street, M.L. Quezon Street, and other nearby areas. The recurrence of reported flooding in these locations provides a basis for considering Manggahan as a suitable area for flood modeling.
 
-The final study area, period coverage, and extent of the simulation domain will be determined based on the availability, accessibility, and suitability of the datasets required for the proposed model.
+The final computational domain will be selected after examining the geographic distribution of the reported flood locations, available terrain elevation data, and drainage network information. The selected domain will cover a connected area that sufficiently represents the terrain and drainage features affecting surface-water movement. Its geographic boundaries, dimensions, and spatial resolution will be established using the available geospatial datasets.
+
+The final study area will also be evaluated based on the availability of the required initial and boundary conditions and the computational resources needed to implement the two-dimensional Shallow Water Equations. This process will ensure that the selected domain is geographically identifiable and suitable for the implementation and evaluation of the proposed SWE-based Physics-Informed Neural Network.
 
 
 \section{Sources of Data}
@@ -49,14 +51,14 @@ The potential data requirements and sources include the following:
 
     \item \textbf{Geographic and Elevation Data:} Digital Elevation Model (DEM) or Digital Terrain Model (DTM) data will be considered to represent the terrain elevation of the selected study area. These data may be obtained from available National Mapping and Resource Information Authority (NAMRIA) products or other reliable geographical data sources. Terrain elevation will be used to represent the effect of ground slope on water movement.
 
-    \item \textbf{Water-Level and Historical Flood Data:} Historical flood records and available water-level measurements may be requested from relevant government agencies, including the Pasig City Disaster Risk Reduction and Management Office (DRRMO) and other agencies with accessible hydrological records. These records may include flood occurrence dates, affected locations, flood depths, durations, and water-level measurements. The available observations will be considered for model training, validation, or evaluation, depending on their completeness and suitability.
+    \item \textbf{Water-Level and Historical Flood Data:} Historical flood records and available water-level measurements may be requested from relevant government agencies, including the Pasig City Disaster Risk Reduction and Management Office (DRRMO) and other agencies with accessible hydrological records. These records may include flood occurrence dates, affected locations, estimated flood depths, durations, and water-level measurements. Observed water-depth measurements will be considered for the PINN data loss only when their geographic locations and observation times can be reliably established. Records that do not satisfy these requirements will be retained for descriptive analysis or supplementary discussion but will not be treated as quantitative training observations.
 
     \item \textbf{Drainage-Related Data:} Available drainage network maps, drainage infrastructure records, and other relevant information may be requested from the Pasig City Engineering Office or other responsible agencies. These data will be examined to determine how drainage characteristics may be represented through the proposed drainage removal term in the continuity equation.
 
     \item \textbf{Initial and Boundary Condition Data:} Available hydrological and geographical information will be considered in establishing the initial state of the water system and the conditions along the boundaries of the selected simulation domain.
 \end{itemize}
 
-If sufficient local flood observations cannot be obtained, available research datasets and simulated flood data may be considered as alternative sources for model development and testing. However, simulated data will be distinguished from actual historical observations during model evaluation.
+If sufficient observed flood water-depth measurements with reliable spatial and temporal information cannot be obtained, the study will acknowledge this limitation in the implementation of the supervised data loss. FVM-generated values will not be substituted for actual observations in the PINN training process. Instead, the model's physical constraints will be enforced through the governing equations, initial conditions, and boundary conditions, while the FVM will remain a separate numerical reference for post-training evaluation. Any simplified or simulated data used in preliminary testing will be distinguished from actual historical observations and will not be presented as observed flood measurements.
 
 The final selection of datasets will depend on their availability, accessibility, completeness, spatial resolution, and suitability for the proposed mathematical model.
 
@@ -127,7 +129,7 @@ Similarly, the momentum equation in the $y$-direction will be expressed as:
 
 These equations will describe the movement of water in the horizontal directions, considering changes in momentum, gravitational effects, terrain slope, and friction.
 
-\textbf{Finite Volume Method Formulation.}\label{sec:classical_method} The Finite Volume Method (FVM) will be used to obtain a numerical reference solution of the Shallow Water Equations. It is based on the conservation of physical quantities within finite control volumes in the computational domain. The method will be used to approximate the changes in water depth and horizontal water velocities over space and time. Dasallas et al. (2022) applied finite volume schemes in solving the two-dimensional Shallow Water Equations for flood modeling in the Marikina-Pasig River Basin.
+\textbf{Finite Volume Method Formulation.}\label{sec:classical_method} The Finite Volume Method (FVM) will be used to obtain a numerical reference solution of the Shallow Water Equations. It is based on the conservation of physical quantities within finite control volumes in the computational domain. The method will be used to approximate the changes in water depth and horizontal water velocities over space and time. \citeA{dasallas2022} applied finite volume schemes in solving the two-dimensional Shallow Water Equations for flood modeling in the Marikina-Pasig River Basin.
 
 For the numerical implementation, the governing equations may be expressed in conservative vector form as:
 
@@ -190,7 +192,7 @@ where $\mathbf{U}$ represents the conserved variables, $\mathbf{F}(\mathbf{U})$ 
 
 \textbf{Mesh Refinement Procedure.} Mesh refinement will be considered to examine the effect of spatial resolution on the numerical solution. Numerical simulations may be performed using different grid resolutions while maintaining the same governing equations, simulation period, and relevant conditions. The resulting water-depth and velocity approximations will be examined to determine whether further refinement produces substantial changes in the numerical results. This procedure will help assess the sensitivity of the FVM solution to the selected mesh resolution.
 
-\textbf{Initial Conditions.} Initial conditions will define the water depth and horizontal velocities within the selected study area at the beginning of the simulation, or $t=0$. These conditions will be represented mathematically as:
+\textbf{Initial Conditions.} Initial conditions will define the water depth and horizontal velocities within the selected study area at the beginning of the simulation, or $t=0$. The initial conditions used by the PINN and FVM will be prescribed independently from the numerical solutions generated during the simulations. The same prescribed initial water-depth and velocity fields will be applied to both methods to ensure that their results are evaluated under equivalent conditions. FVM-generated interior solution values will not be used to define the PINN initial-condition loss. These conditions will be represented mathematically as:
 
 \[
 h(x,y,0)=h_0(x,y)
@@ -206,7 +208,7 @@ v(x,y,0)=v_0(x,y)
 
 where $h_0(x,y)$ represents the initial water depth, while $u_0(x,y)$ and $v_0(x,y)$ represent the initial horizontal velocity components. If the selected area is assumed to be initially dry, zero initial water depth and velocity may be considered. Otherwise, the initial conditions will be established using available water-level observations or suitable hydrological estimates. The final initial values will depend on the conditions of the selected study area and the availability of relevant data.
 
-\textbf{Boundary Conditions.} Boundary conditions will describe the behavior of water along the edges of the computational domain. Depending on the geographical and hydrological characteristics of the selected area, the model may consider inflow, outflow, and no-flow boundaries.
+\textbf{Boundary Conditions.} Boundary conditions will describe the behavior of water along the edges of the computational domain. Depending on the geographical and hydrological characteristics of the selected area, the model may consider inflow, outflow, and no-flow boundaries. The same prescribed boundary conditions will be applied to both the PINN and FVM implementations. These conditions will be established from the selected computational domain and the available geographical and hydrological information rather than being obtained from the FVM-generated interior solution.
 
 The specific boundary types and their corresponding mathematical expressions will be determined after identifying the study area and examining the available hydrological and geographical data.
 
@@ -410,6 +412,14 @@ where:
     \item $g$ is the gravitational acceleration.
 \end{itemize}
 
+To avoid numerical instability when the predicted water depth approaches zero, a small positive depth threshold $\varepsilon_h$ will be introduced in the numerical implementation. The denominator of the friction source terms will use an effective depth defined as:
+
+\begin{equation}
+h_{\mathrm{eff}}=\max(h,\varepsilon_h)
+\end{equation}
+
+The same treatment will be applied to the predicted water depth when calculating the friction source terms of the PINN. The selected threshold will be documented as part of the numerical implementation.
+
 The negative sign indicates that friction acts against the direction of water movement. A higher Manning's roughness coefficient represents greater surface resistance, which generally reduces the flow velocity.
 
 The friction source terms allow the model to account for differences in surface roughness that may influence floodwater movement. The appropriate roughness coefficient will be determined based on the available information about the study area's surface characteristics. If spatially varying roughness data are unavailable, a representative coefficient may be considered for the numerical experiments.
@@ -466,15 +476,51 @@ where $h_{\mathrm{BC}}$, $u_{\mathrm{BC}}$, and $v_{\mathrm{BC}}$ represent the 
 
 The specific boundary conditions will be determined based on the geographical extent of the study area, available river or drainage information, and the selected flood scenario.
 
+\subsection{Unit Consistency and Nondimensionalization}
+All physical quantities used in the model will be expressed in the International System of Units (SI) in order to preserve dimensional consistency in the Shallow Water Equations. Time will be expressed in seconds (s), while spatial variables, such as the horizontal coordinates and water depth, will be expressed in meters (m). Meters per second (m/s) will be used to express the horizontal velocity components.
+
+Rainfall and drainage inputs will be changed into their equivalent rates of water depth per unit time, expressed in meters per second (m/s), before being incorporated into the governing equations. When rainfall data are provided in millimeters per day, the changes will be performed using
+
+\[
+R_{\mathrm{m/s}} =
+\frac{R_{\mathrm{mm/day}}\times 10^{-3}}{86400},
+\]
+
+where \(R_{\mathrm{mm/day}}\) represents the rainfall rate in millimeters per day. For rainfall data reported as an accumulated depth over a known time interval, the rainfall rate will be calculated by converting the accumulated depth from millimeters to meters and dividing it by the corresponding interval duration in seconds. The same unit-consistency requirement will be applied to drainage inputs.
+
+For the numerical implementation, the model will use the following characteristic scales: a characteristic length \(L_0\), a characteristic time \(T_0\), and a characteristic water depth \(H_0\). These scales will be selected based on the dimensions of the computational domain, the simulation period, and the representative water-depth range of the study area. The corresponding dimensionless variables are defined as
+
+\[
+x^*=\frac{x}{L_0}, \qquad
+y^*=\frac{y}{L_0}, \qquad
+t^*=\frac{t}{T_0}, \qquad
+h^*=\frac{h}{H_0}.
+\]
+
+The characteristic velocity scale is defined as
+
+\[
+U_0=\frac{L_0}{T_0},
+\]
+
+and the dimensionless velocity components are
+
+\[
+u^*=\frac{u}{U_0}, \qquad
+v^*=\frac{v}{U_0}.
+\]
+
+These characteristic scales provide a consistent basis for expressing the governing equations and their physical variables in dimensionless form. Their numerical values will be established once the computational domain, simulation duration, and representative hydraulic conditions have been determined. Regardless of whether the equations are implemented in dimensional or dimensionless form, all quantities and terms in the governing equations must remain dimensionally consistent.
+
 
 \section{PINN Model Architecture}
 \label{sec:pinn_architecture}
 
-The proposed model utilizes a Physics-Informed Neural Network (PINN) to estimate flood conditions while incorporating the governing Shallow Water Equations into the learning process. Unlike conventional neural networks that primarily learn from data, the PINN model incorporates physical constraints into its loss function to encourage physically consistent predictions.
+The proposed model utilizes a Physics-Informed Neural Network (PINN) to estimate flood conditions while incorporating the governing Shallow Water Equations into the learning process. The network will predict water depth and horizontal water velocities as continuous functions of spatial coordinates and time.
 
-The network is trained using available flood-related data, rainfall and drainage information, and the residuals of the governing equations. The physical formulation also accounts for terrain elevation and friction effects to represent the influence of ground slope and surface resistance on floodwater movement.
+The PINN will be trained using actual observed flood water-depth measurements that have sufficiently reliable spatial and temporal information, together with the residuals of the governing equations and the prescribed initial and boundary conditions. Observed velocity measurements are not currently available; therefore, the horizontal velocity components will be constrained through the momentum equations rather than through a supervised data loss. Rainfall, terrain elevation, drainage, and friction will be incorporated into the governing equations as physical inputs or source terms.
 
-Through this approach, the model aims to produce flood-depth predictions that are consistent with both the available data and the physical principles of shallow water flow.
+The Finite Volume Method will not provide training data for the PINN. Instead, its numerical solution will be used only after training to evaluate the agreement between the PINN predictions and the numerical reference solution.
 
 \subsection{Neural Network Structure}
 \label{subsec:neural_network_structure}
@@ -488,13 +534,10 @@ The general neural network representation is:
 \hat{h},\hat{u},\hat{v}
 \right]
 =
-f_{\theta}
-\left(
-x,y,t,R(x,y,t),z(x,y),D(x,y,t)
-\right)
+f_{\theta}(x,y,t)
 \end{equation}
 
-where $f_{\theta}$ represents the neural network parameterized by $\theta$, which contains the trainable weights and biases.
+where $f_{\theta}$ represents the neural network parameterized by $\theta$, which contains the trainable weights and biases. The network receives the spatial coordinates and time as inputs and approximates the water depth and horizontal velocity components as outputs. Rainfall, terrain elevation, and drainage will be represented by their corresponding known spatial or spatiotemporal fields when evaluating the governing-equation residuals. The friction source terms will be calculated from the predicted water depth and velocity components using the selected Manning's roughness coefficient.
 
 The network parameters are optimized during training by minimizing a composite loss function consisting of data-based and physics-based components. The friction source terms are calculated from the predicted water depth and velocity components using the selected Manning's roughness coefficient.
 
@@ -509,7 +552,7 @@ The input vector is defined as:
 \mathbf{X}
 =
 \left[
-x,\ y,\ t,\ R(x,y,t),\ z(x,y),\ D(x,y,t)
+x,\ y,\ t
 \right]
 \end{equation}
 
@@ -530,15 +573,12 @@ where:
 \begin{itemize}
     \item $x,y$ are the spatial coordinates;
     \item $t$ is the time variable;
-    \item $R(x,y,t)$ is the rainfall input;
-    \item $z(x,y)$ is the terrain elevation;
-    \item $D(x,y,t)$ is the effective drainage rate;
-    \item $\hat{h}$ is the predicted flood depth;
+    \item $\hat{h}$ is the predicted water depth;
     \item $\hat{u}$ is the predicted velocity in the $x$-direction; and
     \item $\hat{v}$ is the predicted velocity in the $y$-direction.
 \end{itemize}
 
-The predicted flood depth is the primary variable of interest, while the velocity components support the representation of water movement within the study area. The drainage input provides information about the amount of surface water that can be removed by the drainage system.
+The predicted water depth is the primary variable of interest, while the velocity components support the representation of water movement within the study area. Rainfall $R(x,y,t)$, terrain elevation $z(x,y)$, and effective drainage rate $D(x,y,t)$ will be supplied as known fields when evaluating the governing equations. Manning's roughness coefficient $n$ will be treated as a physical parameter used in calculating the friction source terms. If spatially varying roughness information is available, it may be represented as $n(x,y)$. Otherwise, a representative roughness coefficient may be used throughout the computational domain.
 
 Manning's roughness coefficient $n$ is treated as a physical parameter used in calculating the friction source terms. If spatially varying roughness information is available, it may be represented as $n(x,y)$. Otherwise, a representative roughness coefficient may be used throughout the computational domain.
 
@@ -643,7 +683,7 @@ where:
 
 \subsubsection*{Data Loss}
 
-The data loss measures the difference between the predicted flood depth and the corresponding reference flood-depth values. It is calculated using the mean squared error:
+The data loss measures the difference between the PINN-predicted water depth and the corresponding observed flood water-depth measurements. It will be calculated using the mean squared error:
 
 \begin{equation}
 \mathcal{L}_{\mathrm{data}}
@@ -651,11 +691,11 @@ The data loss measures the difference between the predicted flood depth and the 
 \frac{1}{N_d}
 \sum_{i=1}^{N_d}
 \left(
-\hat{h}_i-h_i
+\hat{h}(x_i,y_i,t_i)-h_i^{\mathrm{obs}}
 \right)^2
 \end{equation}
 
-where $N_d$ is the number of available reference observations, $\hat{h}_i$ is the predicted flood depth, and $h_i$ is the corresponding reference value.
+where $N_d$ is the number of usable observed data points, $\hat{h}(x_i,y_i,t_i)$ is the predicted water depth at the location and time of the $i$-th observation, and $h_i^{\mathrm{obs}}$ is the corresponding observed water depth. Only actual observed flood water-depth measurements with sufficiently reliable spatial locations and observation times will be included in this loss component. FVM-generated water-depth values will not be used in the data loss because they are reserved for evaluating the trained PINN. Observed velocity measurements are not currently available; therefore, the velocity components will be constrained through the governing momentum equations rather than through the data loss.
 
 \subsubsection*{Physics Loss}
 
@@ -756,6 +796,8 @@ If the contour data cannot adequately represent the selected computational domai
 
 The available flood incident locations may be used for spatial reference only when their geographic positions can be reliably identified. Where drainage information is unavailable, the drainage removal term $D(x,y,t)$ will be set to zero in the governing equations, and the omission of drainage processes will be acknowledged as a limitation.
 
+For the PINN data loss, an observed flood water-depth record must have a sufficiently identifiable geographic location and observation time so that it can be matched with the corresponding network prediction $\hat{h}(x,y,t)$. Records with incomplete or uncertain spatial and temporal information will not be used as supervised training observations. They will instead be retained for descriptive analysis where appropriate. This distinction will prevent estimated flood levels from being assigned arbitrary coordinates or times that may not represent the actual conditions under which they were recorded.
+
 \subsection{Scaling of Variables}
 
 The network inputs defined in Section~\ref{subsec:input_output_variables}, including the coordinates $x,y$, time $t$, rainfall $R$, and terrain elevation $z$, and the outputs $\hat{h},\hat{u},\hat{v}$ may differ substantially in magnitude. Such differences can affect neural network training and cause the terms of the governing equations to have different numerical scales.
@@ -764,18 +806,17 @@ The variables will therefore be normalized using a consistent scaling procedure.
 
 Because the physics-based residuals involve derivatives of the network outputs, the scaling transformations will be incorporated consistently into the governing equations through nondimensionalization or the appropriate application of the chain rule. The residual terms will also be normalized or nondimensionalized before they are combined in the physics-based loss function. This ensures that the scaled formulation remains mathematically consistent with the original Shallow Water Equations and prevents residual terms with different physical units and numerical magnitudes from being combined without appropriate scaling. A dimensional transformation of this kind has been used to reduce differences in the magnitudes of physical variables and equation terms in PINN solutions of the two-dimensional Shallow Water Equations \cite{tian2025}.
 
-\subsection{Partitioning of Reference Data}
+\subsection{Partitioning of Observed Data}
 
-The reference solutions generated by the Finite Volume Method (FVM) will be divided into training, validation, and testing sets when they are used to calculate the data-based loss of the PINN. The training set will be used during model optimization, the validation set will be used to monitor generalization and select hyperparameters, and the testing set will be reserved for the final evaluation.
+Observed flood water-depth measurements with sufficiently reliable spatial locations and observation times will be considered for the supervised component of PINN training. If the number of usable observations is sufficient, these measurements will be divided into training, validation, and testing sets. The training set will be used to calculate the data loss and optimize the network parameters. The validation set will be used to monitor the model during training and support preliminary model selection, while the testing set will be reserved for the final evaluation.
 
-The partitioning will be performed according to the simulation time periods rather than by randomly selecting individual spatial points. This approach will reduce the possibility of information leakage between the training, validation, and testing sets.
+An initial partition of approximately 70\% for training, 15\% for validation, and 15\% for testing will be considered, provided that the number and distribution of usable observations are sufficient. The partitioning procedure will consider the spatial and temporal characteristics of the observations to reduce information leakage between the sets. The final proportions and partitioning procedure will be documented based on the available data.
 
-An initial partition of approximately 70\% for training, 15\% for validation, and 15\% for testing will be considered, provided that the number of available simulation time steps is sufficient. If this partition is unsuitable for the generated reference solutions, the proportions will be adjusted and reported.
+If the observed flood records do not contain sufficient spatially and temporally identifiable water-depth measurements, they will not be divided into supervised training, validation, and testing sets. In this case, the study will report that the available observations are insufficient for supervised data loss and will not replace them with FVM-generated values.
 
-The historical flood incident records provided by Pasig City DRRMO will be treated separately from the FVM-generated reference solutions. Since the available flood records do not consistently contain event timestamps that can be matched with the rainfall observations, they will not be included in the supervised training, validation, or testing partitions unless reliable temporal and spatial matching becomes possible.
+The FVM-generated numerical solutions will be kept separate from the observed flood measurements. They will not be included in the PINN training, validation, or hyperparameter-selection process. The FVM solutions will be used only after the PINN has been trained and its configuration finalized, for the numerical comparison described in Section~\ref{sec:model_evaluation}.
 
-Collocation points, initial-condition points, and boundary-condition points will be generated within the computational domain rather than taken from the reference data. These points will be kept separate from the testing collocation points used to evaluate the physics-based residuals. Their selection is described in Section~\ref{sec:model_training}.
-
+Collocation points, initial-condition points, and boundary-condition points will be generated within the computational domain rather than taken from the FVM-generated reference solutions. A separate set of collocation points will be reserved for evaluating the physics-based residuals after training. Their selection is described in Section~\ref{sec:model_training}.
 
 \section{Model Training Procedure}
 \label{sec:model_training}
@@ -784,53 +825,57 @@ This section describes the training procedure of the SWE-based PINN. The network
 
 \subsection{Parameter Initialization}
 
-The weights of the network will be initialized using Glorot (Xavier) initialization, while the biases will initially be set to zero. To support reproducibility, the random seed will be fixed for each experimental run. Training will initially be repeated using five different random seeds to examine the consistency of the results.
-
-The performance metrics obtained from the repeated runs will be summarized using their mean and standard deviation.
+The weights of the network will be initialized using Glorot (Xavier) initialization, while the biases will initially be set to zero. A fixed random seed will be used for the primary experiment so that the model configuration can be reproduced. The primary evaluation will be based on this run. If computational resources permit, one additional run using a different random seed may be conducted as a supplementary check of training consistency. Repeated runs will not be treated as a full multi-seed experimental study.
 
 \subsection{Selection of Collocation Points}
 
-The governing equations will be enforced at collocation points sampled from the space-time computational domain. Sobol quasi-random sampling will initially be used to distribute the points throughout the domain.
+The governing equations will be enforced at collocation points sampled from the space-time computational domain. Sobol quasi-random sampling will be used as the primary method for distributing points throughout the domain.
 
-An initial configuration of 10,000 interior collocation points will be considered for evaluating the physics-based residuals. Initial-condition and boundary-condition points will initially be set to 2,000 points each, distributed across their corresponding spatial and temporal regions.
+An initial configuration of 10,000 interior collocation points will be used as the baseline setting for evaluating the physics-based residuals. Initial-condition and boundary-condition points will initially be set to 2,000 points each, distributed across their corresponding spatial and temporal regions. These values are preliminary settings and may be adjusted after the computational domain and available data have been finalized. The final number and distribution of points will be documented.
 
-The sensitivity of the PINN to the number of interior collocation points will be examined using configurations of 5,000, 10,000, and 20,000 points. If large residuals are observed in regions with steep solution gradients, additional collocation points may be allocated to those regions. The final number and distribution of points will be documented. The placement of collocation points is an important consideration in PINN training \cite{raissi2019}.
+To keep the experimental design manageable, a limited comparison with one alternative interior collocation configuration (for example, 5,000 points) may be conducted if computational resources permit. The study will not require a three-configuration collocation experiment or adaptive resampling. The placement of collocation points remains an important consideration in PINN training \cite{raissi2019}.
+
+The collocation points will be generated independently of the FVM numerical solution. They will be used to evaluate the governing-equation residuals during PINN training. A separate set of points will be generated or reserved for the post-training evaluation of the physics-based residuals.
 
 \subsection{Optimization Algorithm}
 
 The network parameters $\theta$ will be updated by minimizing the composite loss function $\mathcal{L}_{\mathrm{total}}$ in Equation~\eqref{eq:total_loss} using gradient-based optimization.
 
-The Adam optimizer will initially be used with a learning rate of $0.001$. Training will be conducted for a maximum of 50,000 iterations, subject to the computational resources available. The learning rate may be reduced during training if the loss reaches a plateau.
+The Adam optimizer will be used with an initial learning rate of $0.001$. A maximum of 50,000 iterations will serve as the upper training limit rather than a required number of iterations. The actual number of iterations will depend on the behavior of the training and validation losses and the available computational resources. The learning rate may be reduced if the loss reaches a sustained plateau.
 
-Training may be terminated earlier if the validation error and total loss no longer show meaningful improvement. If computationally feasible, the Adam optimizer may be followed by the L-BFGS quasi-Newton method to refine the solution.
+Training may be terminated earlier if the validation error and total loss no longer show meaningful improvement. The primary training procedure will use Adam only; an additional L-BFGS optimization stage will not be required. This keeps the optimization procedure consistent with the selected DeepXDE-PyTorch implementation and limits the computational demands of the study.
 
 \subsection{Weighting of the Loss Components}
 
-The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of the different components of the composite loss function. Since these components may differ in numerical magnitude, their initial weights will be selected to prevent one component from dominating the optimization process.
+The weights $\lambda_{\mathrm{PDE}}$, $\lambda_{\mathrm{BC}}$, and $\lambda_{\mathrm{IC}}$ determine the relative influence of the different components of the composite loss function. Initial values will be selected during preliminary model setup, taking into account the numerical magnitudes of the loss components.
 
 The physics-based loss consists of residuals from the continuity equation and the two momentum equations. Since these residuals have different physical units and numerical magnitudes, they will be normalized or nondimensionalized before being combined into the physics-based loss function.
 
-The loss components will be monitored throughout training, and their weights may be adjusted based on their relative magnitudes and the validation results. The final values and normalization procedure used in the experiments will be reported to ensure reproducibility. The sensitivity of PINN performance to loss weighting has been discussed in previous studies \cite{raissi2019,tian2025}.
+The selected loss weights and normalization procedure will be fixed for the primary experiment and reported to support reproducibility. The loss components will be monitored during training, but a separate loss-weight sensitivity experiment or repeated adjustment of the weights will not be required in the main study.
 
 \subsection{Hyperparameter Selection}
 
-The hyperparameters of the PINN, including the learning rate, loss weights, and number of collocation points, will be selected through an initial random search using the validation set. A limited number of configurations will be examined based on the available computational resources.
+The PINN hyperparameters, including the learning rate, loss weights, and number of collocation points, will be established during preliminary model setup using the mathematical formulation, available observations, and computational resources as guides. An extensive random or grid search will not be conducted. The selected configuration will be fixed before the final evaluation.
 
-The selected configuration will be evaluated using the validation results, while the testing set will remain unused during hyperparameter selection. This procedure will help prevent information from the final evaluation data from influencing the model configuration.
+If a sufficient number of observed flood water-depth measurements is available, the validation set will be used to monitor the supervised prediction error and support preliminary model selection. The testing set will remain unused during model development and will be reserved for the final evaluation.
+
+If the available observations are insufficient to establish a reliable validation set, model development will rely on the training loss components and physics-based residuals evaluated at separate collocation points. In this case, the study will not claim to have performed supervised validation using observed flood measurements. FVM-generated reference values will not be used to select hyperparameters or adjust the model configuration.
 
 \subsection{Monitoring of Training}
 
-During training, the total loss and its individual components, namely $\mathcal{L}_{\mathrm{data}}$, $\mathcal{L}_{\mathrm{PDE}}$, $\mathcal{L}_{\mathrm{BC}}$, and $\mathcal{L}_{\mathrm{IC}}$, will be recorded at regular intervals together with the validation error.
+During training, the total loss and its individual components, namely $\mathcal{L}_{\mathrm{data}}$, $\mathcal{L}_{\mathrm{PDE}}$, $\mathcal{L}_{\mathrm{BC}}$, and $\mathcal{L}_{\mathrm{IC}}$, will be recorded at regular intervals. When a sufficient number of usable observed flood water-depth measurements is available, the validation error will also be monitored.
 
-The supervised data loss will use the available water-depth values from the FVM-generated reference solutions. The network will also predict the horizontal velocities $\hat{u}$ and $\hat{v}$, which will be constrained by the governing Shallow Water Equations and the specified initial and boundary conditions. Their approximation accuracy will be evaluated against the corresponding FVM reference values.
+The supervised data loss will use only actual observed flood water-depth measurements with sufficiently reliable spatial and temporal information. The network will also predict the horizontal velocities $\hat{u}$ and $\hat{v}$, which will be constrained by the governing Shallow Water Equations and the prescribed initial and boundary conditions. Their approximation accuracy will be evaluated against the corresponding FVM reference values only after training has been completed.
 
-These records will be examined to determine whether the optimization process converges, whether any loss component dominates the training process, and whether the model exhibits instability or stagnation. A decrease in the total loss alone will not be considered sufficient evidence of approximation accuracy. The recorded training history will also support the convergence analysis described in Section~\ref{sec:data_analysis}.
+The FVM-generated numerical solutions will not be supplied to the network during training and will not be used to monitor the supervised data loss, select hyperparameters, or determine when to stop optimization. These values will be reserved for the post-training comparison.
+
+The recorded loss components will be examined to determine whether the optimization process approaches a stable solution, whether any loss component dominates the training process, and whether the model exhibits instability or stagnation. If no usable observed validation set is available, the training history and residuals evaluated at separate collocation points will be reported without claiming validation against observed flood measurements. The recorded training history will support the convergence analysis described in Section~\ref{sec:data_analysis}.
 
 \subsection{Computational Environment}
 
-The models will be implemented in Python using PyTorch and DeepXDE. Automatic differentiation will be used to calculate the derivatives required for evaluating the residuals of the Shallow Water Equations.
+The PINN will be implemented in Python using DeepXDE with the PyTorch backend. The PyTorch backend will be selected explicitly before DeepXDE is imported by setting the environment variable \texttt{DDE\_BACKEND=pytorch}. DeepXDE will define the PINN training problem and organize the collocation points, conditions, and loss components, while PyTorch will perform the neural-network computations and automatic differentiation used to evaluate the custom Shallow Water Equation residuals. The primary optimization procedure will use the Adam optimizer.
 
-The computational environment, including the processor, available memory, graphics processing unit (GPU), Python version, and relevant library versions, will be documented. The training time of each experimental run will also be recorded to support the analysis of computational cost.
+The computational environment, including the processor, available memory, graphics processing unit (GPU), Python version, and relevant library versions, will be documented. The training time of the primary experiment will also be recorded to support the description of computational cost.
 
 
 \section{Model Validation and Evaluation}
@@ -840,15 +885,15 @@ This section defines the quantities that will be used to assess the approximatio
 
 \subsection{Reference Data and Test Set}
 
-The primary reference for evaluating the approximation accuracy of the PINN will be the numerical solution generated using the Finite Volume Method described in Section~\ref{sec:classical_method}. The PINN and FVM will be evaluated at the same spatial and temporal points under identical governing equations, physical parameters, rainfall and drainage inputs, initial conditions, and boundary conditions.
+The primary numerical reference for evaluating the approximation accuracy of the trained PINN will be the solution independently generated using the Finite Volume Method described in Section~\ref{sec:classical_method}. The PINN training process and model configuration will be finalized before the FVM-generated values are used for comparison. The PINN and FVM will be evaluated at the same spatial and temporal points under identical governing equations, physical parameters, rainfall and drainage inputs, terrain representation, initial conditions, and boundary conditions.
 
 If the PINN and FVM use different computational grids, the FVM reference values will be interpolated to the corresponding PINN evaluation points using an appropriate interpolation procedure.
 
-The FVM-generated reference solutions will be used to evaluate the predicted water depth and horizontal velocities. Agreement with the FVM solution will indicate how closely the PINN approximates the numerical solution of the Shallow Water Equations. However, since the FVM solution is also a numerical model output, agreement with it does not independently establish accuracy under actual flood conditions.
+The FVM-generated reference solutions will be used exclusively for post-training evaluation of the predicted water depth and horizontal velocities. Agreement with the FVM solution will indicate how closely the trained PINN approximates the numerical solution of the Shallow Water Equations under the selected computational conditions. However, since the FVM solution is also a numerical model output, agreement with it does not independently establish accuracy under actual flood conditions. The FVM-generated values will not be used as training observations, validation targets, or hyperparameter-selection criteria.
 
 The FVM solution will also be examined under different mesh resolutions before it is used as the primary numerical reference. The computed water depth and horizontal velocities will be compared across progressively refined meshes to determine whether further refinement produces sufficiently small changes in the numerical solution. The selected mesh configuration and the results of the refinement analysis will be documented.
 
-The historical flood incident records provided by Pasig City DRRMO will be used as supplementary observational information where the reported locations and water levels can be reliably interpreted. Since corresponding event timestamps and spatial coordinates are not consistently available, these records will not automatically be treated as a quantitative testing set.
+The historical flood incident records provided by Pasig City DRRMO will be considered as supplementary observational information where the reported locations and water levels can be reliably interpreted. Records with sufficiently reliable spatial locations and observation times may be used as observed water-depth measurements in the PINN data loss, subject to their suitability and completeness. Records without corresponding event timestamps or sufficiently identifiable spatial coordinates will not be used as quantitative training or testing observations. Instead, they will be summarized descriptively and discussed as supplementary information about historical flood conditions.
 
 Observed velocity measurements are not currently available. Therefore, the predicted horizontal velocities $\hat{u}$ and $\hat{v}$ will be evaluated against the corresponding FVM reference solutions only.
 
@@ -908,9 +953,9 @@ These metrics will be calculated using values expressed in their original physic
 
 The convergence behavior of the PINN and the FVM will be examined through three related but distinct procedures.
 
-\textbf{PINN Training Convergence.} The training convergence of the PINN will be examined through the evolution of the total loss, its individual components, and the validation error over the training iterations. These quantities will be plotted to determine whether the optimization process approaches a stable solution. Results from repeated runs using different random seeds will also be examined to assess the consistency of the training process.
+\textbf{PINN Training Convergence.} The training convergence of the PINN will be examined through the evolution of the total loss, its individual components, and the validation error over the training iterations. These quantities will be plotted to determine whether the optimization process approaches a stable solution. The primary run will use a fixed random seed. If an additional run is feasible, its results will be reported separately as a supplementary check rather than as a required multi-seed analysis.
 
-\textbf{PINN Approximation Convergence.} The approximation convergence of the PINN will be examined by comparing the error metrics obtained from different numbers of collocation points and, where applicable, different network configurations. The corresponding approximation errors will be calculated against the FVM reference solution using the same spatial and temporal evaluation points. The analysis will determine whether changes in the number of collocation points or network configurations produce improvements in approximation accuracy. A decrease in training loss or an increase in the number of collocation points will not automatically be interpreted as evidence of improved approximation accuracy.
+\textbf{PINN Approximation Convergence.} The approximation behavior of the PINN will primarily be evaluated using the selected baseline collocation configuration. If computational resources permit, one alternative collocation configuration may be tested and compared with the baseline using the same spatial and temporal evaluation points. This limited comparison will indicate whether the selected collocation-point count has a noticeable effect on approximation accuracy. A decrease in training loss or an increase in the number of collocation points will not automatically be interpreted as evidence of improved approximation accuracy.
 
 \textbf{FVM Mesh Convergence.} The numerical convergence of the FVM will be examined by comparing the computed solutions across progressively refined meshes. The water-depth and velocity solutions obtained at different mesh resolutions will be evaluated at common spatial and temporal points. The changes between successive mesh resolutions will be examined to determine whether further refinement produces sufficiently small differences in the numerical solution. The mesh refinement results will be documented before the FVM solution is used as the primary reference for evaluating the PINN.
 
@@ -930,13 +975,11 @@ This section describes how the results produced by the procedures in Sections~\r
 
     The recorded total loss, individual loss components, and validation error will be plotted against the training iterations to examine the convergence behavior of the PINN. The plots will be analyzed to determine whether the optimization process approaches a stable solution, whether any loss component dominates the training process, and whether the model exhibits instability or stagnation.
 
-    Results from repeated runs using different random seeds will be summarized using their mean and standard deviation to assess the consistency of the training process.
+    The primary run will be analyzed using its recorded training history. If a supplementary run with a different random seed is completed, its results will be compared descriptively with the primary run; mean and standard deviation across multiple seeds will not be required.
 
     \item \textbf{PINN approximation convergence analysis.}
 
-    The approximation errors obtained from different numbers of collocation points and, where applicable, different network configurations will be compared. The RMSE, MAE, relative $L^2$ error, and, where appropriate, $R^2$ will be examined to determine how changes in the model configuration affect the approximation of the FVM reference solution.
-
-    The analysis will consider whether changes in the number of collocation points or network configurations correspond to improvements in approximation accuracy and physical consistency. The results will not assume that approximation error necessarily decreases as the number of collocation points or network size increases.
+    The approximation error of the primary PINN configuration will be calculated against the FVM reference solution using the RMSE, MAE, relative $L^2$ error, and, where appropriate, $R^2$. If the optional alternative collocation configuration is completed, its error metrics will be compared with those of the baseline using the same evaluation points. The results will not assume that approximation error necessarily decreases as the number of collocation points increases.
 
     \item \textbf{FVM mesh convergence analysis.}
 
@@ -962,15 +1005,13 @@ This section describes how the results produced by the procedures in Sections~\r
 
     The available flood incident records from Pasig City DRRMO will be summarized according to their reported locations and estimated water levels. Reported floodwater levels will be converted into meters where the original units are available and interpretable.
 
-    The records will be used to describe the historical flood conditions represented in the available dataset. Quantitative comparison with model predictions will only be performed when reliable spatial and temporal correspondence can be established. Otherwise, the records will be discussed as supplementary observational information and will not be treated as direct validation data for the numerical simulations.
+    The records will be used to describe the historical flood conditions represented in the available dataset. Observed water-depth measurements will only be used in the PINN data loss or for quantitative comparison with model predictions when reliable spatial and temporal correspondence can be established. Records that do not satisfy these requirements will be discussed as supplementary observational information and will not be treated as direct quantitative training or validation data.
 
     \item \textbf{Sensitivity analysis.}
 
-    The effects of selected model configurations, including the number of collocation points and loss-component weights, will be examined to determine their influence on approximation accuracy, convergence, and physical consistency.
+    A limited sensitivity check may be conducted by comparing the baseline collocation-point configuration with one alternative configuration, while keeping the network architecture, optimizer, loss weights, and other training settings unchanged. This comparison will be performed only if computational resources permit. Loss-weight variation and an extensive hyperparameter search will not be included in the required experimental design.
 
-    Each selected parameter will be varied while the other relevant model settings are kept consistent. The resulting changes in the evaluation metrics will be compared to identify which configurations have a noticeable influence on model performance.
-
-    This procedure will be distinguished from hyperparameter selection. Hyperparameter selection will identify the configuration used for the final model, whereas sensitivity analysis will examine the effects of changing selected parameters.
+    The purpose of this limited check is to describe whether the selected collocation-point count noticeably affects approximation accuracy and physical residuals. If the additional experiment cannot be completed, the study will report the baseline configuration and identify the absence of a broader sensitivity analysis as a limitation.
 
     \item \textbf{Interpretation.}
 

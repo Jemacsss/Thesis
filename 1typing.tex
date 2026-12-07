@@ -4,9 +4,9 @@
 
 \section{Background of the Study}
 
-Flooding remains one of the major environmental challenges in the Philippines, particularly in highly urbanized areas where intense rainfall, limited drainage capacity, and changes in land use contribute to surface water accumulation. In Metro Manila, recurrent flooding is associated with heavy seasonal rainfall and the limitations of existing flood management infrastructure. The World Bank (2020) reported that approximately 80\% of the region's annual rainfall occurs during the typhoon season from June to October, contributing to its vulnerability to urban flooding \cite{worldbank2020}.
+Flooding remains one of the major environmental challenges in the Philippines, particularly in highly urbanized areas where intense rainfall, limited drainage capacity, and changes in land use contribute to surface water accumulation. In Metro Manila, recurrent flooding is associated with heavy seasonal rainfall and the limitations of existing flood management infrastructure. \citeA{worldbank2020} reported that approximately 80\% of the region's annual rainfall occurs during the typhoon season from June to October, contributing to its vulnerability to urban flooding.
 
-Pasig City also experiences considerable flood exposure. Based on the Pasig City Government (2024), approximately 78.2\% of residential areas in the city are exposed to flooding. The report identifies heavy rainfall, insufficient drainage capacity, surface runoff, and proximity to rivers and creeks as factors contributing to flood occurrence \cite{pasig2024}. These conditions highlight the importance of mathematical and computational approaches that can help predict flood behavior and improve the understanding of water movement in urban environments.
+Pasig City also experiences considerable flood exposure. According to \citeA{pasig2024}, approximately 1,176.15 hectares, equivalent to 78.2\% of the city's residential areas, are exposed to flooding. The report further indicates that 64.5\% of exposed households are highly to very highly prone to this hazard. These findings highlight the extent of flood exposure in the city and the varying levels of susceptibility among affected areas.
 
 Flood prediction plays an important role in disaster risk reduction and urban planning. Accurate estimates of water depth and flow velocity can provide valuable information for identifying flood-prone areas and understanding the possible progression of inundation. Traditional hydrodynamic models simulate water movement by numerically solving governing mathematical equations. Although these models can be accurate, they are computationally slow and data-intensive \cite{liu2026}. \citeA{guo2021} noted that computational efficiency, model complexity, and the availability of high-quality input data are important challenges in urban flood modeling. These computational demands may limit the use of detailed hydrodynamic simulations in situations where timely flood information is needed.
 
@@ -34,8 +34,7 @@ How can a Shallow Water Equation-based Physics-Informed Neural Network be develo
 Specifically, the study will seek to answer the following questions:
 
 \begin{enumerate}
-    \item How can the Shallow Water Equations be formulated as the governing mathematical model for flood and water flow behavior in Pasig City?
-    \item How can a Physics-Informed Neural Network be developed to incorporate the Shallow Water Equations into its training process?
+    \item How can the Shallow Water Equations be formulated as the governing mathematical model for flood and water flow behavior in Pasig City and incorporated into a Physics-Informed Neural Network?
     \item What are the convergence behavior and approximation error of the proposed PINN in solving the Shallow Water Equations?
     \item How does the performance of the PINN compare with that of a classical numerical method when evaluated using appropriate error metrics?
     \item To what extent does the proposed PINN satisfy the physical constraints of water flow, particularly the conservation of water mass and momentum?
@@ -166,7 +165,7 @@ The following terms are defined conceptually and operationally to provide a clea
     Conservation of momentum is the physical principle describing changes in the momentum of a moving fluid due to forces acting upon it, such as gravity and friction. In this study, it is represented by the momentum equations of the Shallow Water Equations, which govern the horizontal movement and velocity of water.
 
     \item \textbf{Convergence.}
-    Convergence refers to the tendency of a numerical or computational solution to approach a stable or reference solution as an approximation or iterative process progresses. In this study, it refers to the behavior of the PINN during training, particularly the reduction and stabilization of its loss function, as well as its ability to approach the reference numerical solution.
+    Convergence refers to the behavior of a numerical or computational process as it progresses toward a stable result. In this study, it is examined separately for the two solution methods. For the PINN, training convergence evaluates whether the optimization process approaches a stable state based on the training loss, while approximation convergence examines the effect of the collocation-point configuration on the accuracy of the trained network. For the Finite Volume Method (FVM), mesh convergence determines whether successive mesh refinements produce sufficiently small changes in its independently generated numerical solution.
 
     \item \textbf{Drainage Rate.}
     Drainage rate refers to the rate at which excess surface water is removed from a particular area through a drainage system. In this study, it represents the removal of water through drainage and may be incorporated into the continuity equation of the Shallow Water Equations as a sink term, depending on the availability of drainage data and the assumptions adopted in the mathematical formulation.
